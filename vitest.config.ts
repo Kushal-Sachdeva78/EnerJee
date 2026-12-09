@@ -1,0 +1,10 @@
+import { defineConfig } from "vitest/config";
+
+// Separate from vite.config.ts, whose root is the client folder.
+export default defineConfig({
+  test: {
+    include: ["server/**/*.test.ts"],
+    environment: "node",
+    testTimeout: 60_000,
+  },
+});
