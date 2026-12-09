@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { offlineMentorResponse, isInScope, type MentorContext } from "@shared/mentor";
 
 // The mentor calls any OpenAI-compatible endpoint. On Replit this was the AI Integrations
 // service; elsewhere set AI_INTEGRATIONS_OPENAI_API_KEY (or OPENAI_API_KEY) and, optionally,
@@ -19,47 +20,6 @@ export function isMentorOnline(): boolean {
   return Boolean(apiKey);
 }
 
-type MentorContext = {
-  region?: string;
-  optimizedCost?: number;
-  baselineCost?: number;
-  optimizedEmissions?: number;
-  baselineEmissions?: number;
-  renewableShare?: number;
-};
-
-// A rule-based reply built only from the optimisation numbers it is given.
-export function offlineMentorResponse(context?: MentorContext): string {
-  const lines: string[] = [
-    "Offline mode: no AI key is configured on this server, so this summary is built directly from your latest optimisation.",
-  ];
-  if (!context || context.optimizedCost === undefined || context.baselineCost === undefined) {
-    lines.push("Run an optimisation on the Forecasting page first, then ask again and I'll walk through the cost, emissions and renewable share it found.");
-    return lines.join("\n\n");
-  }
-  const region = context.region ?? "this region";
-  const costDelta = context.baselineCost - context.optimizedCost;
-  const costPct = context.baselineCost > 0 ? (costDelta / context.baselineCost) * 100 : 0;
-  lines.push(
-    costDelta >= 0
-      ? `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh against ₹${context.baselineCost.toFixed(0)}/MWh for the rule-of-thumb plan, ${costPct.toFixed(1)}% cheaper.`
-      : `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh, ${Math.abs(costPct).toFixed(1)}% more than the rule-of-thumb plan (₹${context.baselineCost.toFixed(0)}/MWh), because your priority slider favours emissions over cost.`,
-  );
-  if (context.optimizedEmissions !== undefined && context.baselineEmissions !== undefined) {
-    const saved = context.baselineEmissions - context.optimizedEmissions;
-    lines.push(
-      saved >= 0
-        ? `It emits ${(saved / 1000).toFixed(1)} kt CO₂ a year less than the rule-of-thumb plan.`
-        : `It emits ${(Math.abs(saved) / 1000).toFixed(1)} kt CO₂ a year more than the rule-of-thumb plan.`,
-    );
-  }
-  if (context.renewableShare !== undefined) {
-    lines.push(`Renewables cover ${context.renewableShare.toFixed(1)}% of demand; the rest comes from grid imports (about 0.72 t CO₂ per MWh) or diesel backup.`);
-  }
-  lines.push("Try moving the cost–emissions slider or changing the energy focus, then run it again to see how the trade-off shifts.");
-  return lines.join("\n\n");
-}
-
 export interface ChatMessage {
   role: "user" | "assistant" | "system";
   content: string;
@@ -67,14 +27,7 @@ export interface ChatMessage {
 
 export async function getEnergyMentorResponse(
   userMessage: string,
-  context?: {
-    region?: string;
-    optimizedCost?: number;
-    baselineCost?: number;
-    optimizedEmissions?: number;
-    baselineEmissions?: number;
-    renewableShare?: number;
-  }
+  context?: MentorContext,
 ): Promise<string> {
   const systemPrompt = `You are an AI Energy Advisor and Educator built for the EnerJee renewable energy optimization app. Your purpose is to help users understand, forecast, and optimize the renewable energy mix — including solar, wind, hydro, and storage — for Indian regions. You are not a generic chatbot; you act as an intelligent guide inside an interactive energy dashboard, combining data understanding with educational clarity, and explaining technical results in a simple, conversational, and visual way.
 
@@ -93,7 +46,8 @@ EDUCATIONAL APPROACH:
 - Break down complex optimization results into digestible insights
 
 DATA & ACCURACY:
-- NEVER invent or fabricate data - only use the actual optimization results provided in the context
+- NEVER invent or fabricate data - only use the actual optimization results provided in the context, and quote them
+- If a question is outside the model (it plans solar, wind, battery storage, hydro and grid imports for six Indian regions from 2023 weather), say so plainly instead of guessing
 - When referring to real-world datasets or research, cite sources (e.g., "According to NASA POWER..." or "Based on CEA data...")
 - Remain neutral and objective — inform, don't persuade investment or policy decisions
 - Avoid all political or opinion-based commentary
@@ -117,6 +71,7 @@ SECURITY:
   if (context) {
     const contextMessage = `Current optimization context:
 Region: ${context.region || "N/A"}
+New capacity: ${context.newSolarMW?.toFixed(0) ?? "N/A"} MW solar, ${context.newWindMW?.toFixed(0) ?? "N/A"} MW wind, ${context.batteryMWh?.toFixed(0) ?? "N/A"} MWh battery
 Optimized Cost: ₹${context.optimizedCost?.toFixed(2) || "N/A"}/MWh
 Baseline Cost: ₹${context.baselineCost?.toFixed(2) || "N/A"}/MWh
 Cost Savings: ${context.optimizedCost && context.baselineCost ? ((context.baselineCost - context.optimizedCost) / context.baselineCost * 100).toFixed(1) + "%" : "N/A"}
@@ -130,8 +85,9 @@ Renewable Share: ${context.renewableShare?.toFixed(1) || "N/A"}%`;
   messages.push({ role: "user", content: userMessage });
 
   const openai = getClient();
-  if (!openai) {
-    return offlineMentorResponse(context);
+  if (!openai || !isInScope(userMessage)) {
+    // Demo mode, or a question the model cannot answer: reply from the run's numbers only.
+    return offlineMentorResponse(userMessage, context);
   }
 
   try {
