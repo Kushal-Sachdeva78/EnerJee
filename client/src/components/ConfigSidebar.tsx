@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -6,7 +7,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Zap } from "lucide-react";
+import { CloudSun, Loader2, MapPin, Zap } from "lucide-react";
+import type { RegionsResponse } from "@shared/api-types";
+import { TECHNOLOGIES, fmt } from "@/lib/energy";
 
 interface ConfigSidebarProps {
   onRunOptimization: (config: OptimizationConfig) => void;
@@ -20,167 +23,124 @@ export interface OptimizationConfig {
   costWeight: number;
 }
 
-const REGIONS = [
-  "Jodhpur",
-  "Bangalore",
-  "Chennai",
-  "Kutch",
-  "Uttarakashi",
-  "Satara"
-];
-
-const FORECAST_METHODS = [
-  "Last Day Pattern",
-  "24 Hour Forecast",
-  "3 Month Prediction",
-  "1 Year Forecast",
-  "Exponential Smoothing"
-];
-
-const ENERGY_FOCUS = [
-  { value: "solar", label: "Solar Priority" },
-  { value: "wind", label: "Wind Priority" },
-  { value: "hydro", label: "Hydro Priority" }
-];
+// Mirrors server/model/lp.ts: the slider's left end keeps a small cost weight.
+const KAPPA_RS_PER_TONNE = (4500 / 1e7 / (0.72 / 1e3)) * 1e4;
+function impliedCarbonPrice(slider: number) {
+  const wc = 0.02 + 0.98 * slider;
+  return ((1 - wc) / wc) * KAPPA_RS_PER_TONNE;
+}
 
 export default function ConfigSidebar({ onRunOptimization, isLoading = false }: ConfigSidebarProps) {
+  const { data } = useQuery<RegionsResponse>({ queryKey: ["/api/regions"] });
   const [region, setRegion] = useState("Jodhpur");
-  const [forecastMethod, setForecastMethod] = useState("24 Hour Forecast");
-  const [energyFocus, setEnergyFocus] = useState<string[]>(["solar", "wind", "hydro"]);
+  const [technologies, setTechnologies] = useState<string[]>(["solar", "wind", "storage"]);
   const [costWeight, setCostWeight] = useState([0.5]);
 
-  const handleToggleEnergyFocus = (value: string) => {
-    setEnergyFocus(prev => {
-      if (prev.includes(value)) {
-        // Don't allow deselecting all options
-        if (prev.length === 1) return prev;
-        return prev.filter(v => v !== value);
-      } else {
-        return [...prev, value];
-      }
-    });
-  };
+  const selected = useMemo(() => data?.regions.find((r) => r.name === region), [data, region]);
+  const carbonPrice = impliedCarbonPrice(costWeight[0]);
 
-  const handleRunOptimization = () => {
-    onRunOptimization({
-      region,
-      forecastMethod,
-      energyFocus,
-      costWeight: costWeight[0]
+  const toggle = (value: string) => {
+    setTechnologies((prev) => {
+      if (prev.includes(value)) return prev.length === 1 ? prev : prev.filter((v) => v !== value);
+      return [...prev, value];
     });
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="xl:sticky xl:top-24">
+      <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2">
           <Zap className="w-5 h-5 text-primary" />
-          Configuration
+          Plan a region
         </CardTitle>
         <CardDescription>
-          Configure your energy optimization parameters
+          Choose a zone, what may be built and how to weigh cost against emissions.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="region">Select Region</Label>
+          <Label htmlFor="region">Region</Label>
           <Select value={region} onValueChange={setRegion}>
             <SelectTrigger id="region" data-testid="select-region">
               <SelectValue placeholder="Choose a region" />
             </SelectTrigger>
             <SelectContent>
-              {REGIONS.map((r) => (
-                <SelectItem key={r} value={r} data-testid={`option-region-${r.toLowerCase()}`}>
-                  {r}
+              {(data?.regions ?? []).map((r) => (
+                <SelectItem key={r.name} value={r.name} data-testid={`option-region-${r.name.toLowerCase()}`}>
+                  {r.name}, {r.state}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {selected && (
+            <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground space-y-1">
+              <p className="flex items-center gap-1.5 text-foreground"><MapPin className="w-3.5 h-3.5" />{selected.note}</p>
+              <p>Peak demand {fmt.mw(selected.peakDemandMW)}; grid imports up to {fmt.mw(selected.gridImportLimitMW)}.</p>
+              <p>
+                Installed today: {fmt.mw(selected.existing.solarMW)} solar, {fmt.mw(selected.existing.windMW)} wind
+                {selected.existing.hydroMW > 0 ? `, ${fmt.mw(selected.existing.hydroMW)} hydro` : ""}.
+              </p>
+            </div>
+          )}
         </div>
 
-        <Separator />
-
-        <div className="space-y-2">
-          <Label htmlFor="forecast">Forecasting Method</Label>
-          <Select value={forecastMethod} onValueChange={setForecastMethod}>
-            <SelectTrigger id="forecast" data-testid="select-forecast">
-              <SelectValue placeholder="Choose forecast method" />
-            </SelectTrigger>
-            <SelectContent>
-              {FORECAST_METHODS.map((method) => (
-                <SelectItem 
-                  key={method} 
-                  value={method}
-                  data-testid={`option-forecast-${method.toLowerCase().replace(/ /g, '-')}`}
-                >
-                  {method}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex items-start gap-2 rounded-md border p-3 text-xs">
+          <CloudSun className="w-4 h-4 mt-0.5 text-primary shrink-0" />
+          <div>
+            <p className="font-medium text-foreground">Weather: NASA POWER, 2023, hourly</p>
+            <p className="text-muted-foreground">Sun, wind at 50 m and temperature for this location; four representative weeks.</p>
+          </div>
         </div>
 
         <Separator />
 
         <div className="space-y-3">
-          <Label>Energy Focus</Label>
-          <p className="text-xs text-muted-foreground">
-            Select one or more energy sources to prioritize in the optimization
-          </p>
-          <div className="space-y-2">
-            {ENERGY_FOCUS.map((focus) => (
-              <div key={focus.value} className="flex items-center space-x-2">
-                <Checkbox 
-                  id={focus.value}
-                  checked={energyFocus.includes(focus.value)}
-                  onCheckedChange={() => handleToggleEnergyFocus(focus.value)}
-                  data-testid={`checkbox-${focus.value}`}
-                />
-                <Label htmlFor={focus.value} className="font-normal cursor-pointer">
-                  {focus.label}
-                </Label>
-              </div>
-            ))}
+          <div>
+            <Label>The plan may add</Label>
+            <p className="text-xs text-muted-foreground mt-1">Existing plants stay; untick a technology to rule it out.</p>
           </div>
+          {TECHNOLOGIES.map((t) => (
+            <div key={t.value} className="flex items-start gap-2">
+              <Checkbox
+                id={`tech-${t.value}`}
+                checked={technologies.includes(t.value)}
+                onCheckedChange={() => toggle(t.value)}
+                data-testid={`checkbox-${t.value}`}
+              />
+              <label htmlFor={`tech-${t.value}`} className="text-sm leading-tight cursor-pointer">
+                {t.label}
+                <span className="block text-xs text-muted-foreground">{t.hint}</span>
+              </label>
+            </div>
+          ))}
         </div>
 
         <Separator />
 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label htmlFor="cost-weight">Cost vs Emissions Priority</Label>
-            <span className="text-sm font-medium text-muted-foreground" data-testid="text-cost-weight">
-              {costWeight[0].toFixed(1)}
-            </span>
+            <Label>Cost vs emissions</Label>
+            <span className="text-sm font-semibold tabular-nums" data-testid="text-cost-weight">{costWeight[0].toFixed(2)}</span>
+          </div>
+          <Slider value={costWeight} onValueChange={setCostWeight} min={0} max={1} step={0.05} data-testid="slider-cost-weight" />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Cut emissions</span>
+            <span>Cut cost</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Slide left to prioritize <strong>reducing emissions</strong> (environmental focus), or right to prioritize <strong>minimizing cost</strong> (economic focus). Balanced (0.5) optimizes both equally.
+            Equivalent to a carbon price of{" "}
+            <span className="font-semibold text-foreground tabular-nums">{fmt.rs(carbonPrice)}</span> per tonne of CO₂.
           </p>
-          <Slider
-            id="cost-weight"
-            data-testid="slider-cost-weight"
-            min={0}
-            max={1}
-            step={0.1}
-            value={costWeight}
-            onValueChange={setCostWeight}
-            className="w-full"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>🌱 Emissions Priority</span>
-            <span>💰 Cost Priority</span>
-          </div>
         </div>
 
-        <Separator />
-
         <Button
-          onClick={handleRunOptimization}
-          disabled={isLoading}
-          className="w-full bg-[#167a5f] hover:bg-[#167a5f]/90 text-white"
+          onClick={() => onRunOptimization({ region, forecastMethod: "NASA POWER 2023 (hourly)", energyFocus: technologies, costWeight: costWeight[0] })}
+          disabled={isLoading || !data}
+          className="w-full"
+          size="lg"
           data-testid="button-run-optimization"
         >
-          {isLoading ? "Running..." : "Run Optimization"}
+          {isLoading ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" />Solving…</>) : "Run optimisation"}
         </Button>
       </CardContent>
     </Card>

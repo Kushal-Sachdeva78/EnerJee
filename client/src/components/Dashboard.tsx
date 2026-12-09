@@ -1,37 +1,54 @@
-import { useState } from "react";
-import ResultsTable, { type OptimizationResults } from "./ResultsTable";
-import EnergyMixChart, { type EnergyMixData } from "./EnergyMixChart";
-import PriceAnalysisChart, { type PriceData } from "./PriceAnalysisChart";
-import EnergyBreakdown from "./EnergyBreakdown";
+import { Download, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { FrontierResponse, PlanResponse } from "@shared/api-types";
+import ResultsTable from "./ResultsTable";
+import KpiTiles from "./planner/KpiTiles";
+import CapacityPlanChart from "./planner/CapacityPlanChart";
+import DispatchChart from "./planner/DispatchChart";
+import MarginalValueChart from "./planner/MarginalValueChart";
+import FrontierChart from "./planner/FrontierChart";
+import MethodCard from "./planner/MethodCard";
 
 interface DashboardProps {
-  results?: OptimizationResults;
-  energyMixData?: EnergyMixData[];
-  priceData?: PriceData[];
-  region?: string;
+  plan?: PlanResponse;
+  frontier?: FrontierResponse;
+  frontierLoading: boolean;
 }
 
-export default function Dashboard({
-  results,
-  energyMixData,
-  priceData,
-  region
-}: DashboardProps) {
-  const hasResults = results && energyMixData && priceData;
+function exportCsv(plan: PlanResponse) {
+  const header = "plan,week,time,demand_mw,solar_mw,wind_mw,hydro_mw,grid_mw,battery_out_mw,battery_in_mw,soc_mwh,backup_mw,curtailed_mw,marginal_value_rs_per_mwh";
+  const lines = [header];
+  for (const key of ["optimized", "baseline"] as const) {
+    for (const r of plan.dispatch[key]) {
+      lines.push([key, plan.weeks[r.week].id, r.time, r.demand, r.solar, r.wind, r.hydro, r.grid, r.batteryDischarge,
+        r.batteryCharge, r.soc, r.backup, r.curtailed, r.marginalValue].map((v) => (typeof v === "number" ? v.toFixed(3) : v)).join(","));
+    }
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `enerjee-${plan.region.name.toLowerCase()}-dispatch.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
-  if (!hasResults) {
+export default function Dashboard({ plan, frontier, frontierLoading }: DashboardProps) {
+  if (!plan) {
     return (
-      <div className="flex items-center justify-center h-full">
+      <div className="flex items-center justify-center h-full min-h-[420px]">
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center space-y-4">
             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
               <Sparkles className="w-8 h-8 text-primary" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold mb-2">Ready to Optimize</h3>
-              <p className="text-sm text-muted-foreground">Configure your parameters in the sidebar and click "Run Optimization" to see math-powered energy forecasting and cost analysis.</p>
+              <h3 className="text-lg font-semibold mb-2">Ready to plan</h3>
+              <p className="text-sm text-muted-foreground">
+                Pick a region and press "Run optimisation". The server solves a linear program on a year of real weather and
+                compares the result with a rule-of-thumb plan.
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -41,19 +58,24 @@ export default function Dashboard({
 
   return (
     <div className="space-y-6">
-      <ResultsTable results={results} />
-      
-      <EnergyBreakdown 
-        energyMixData={energyMixData}
-        priceData={priceData}
-        results={results}
-        region={region || "Unknown"}
-      />
-      
-      <div className="space-y-6">
-        <EnergyMixChart data={energyMixData} />
-        <PriceAnalysisChart data={priceData} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-muted-foreground">{plan.region.state}</p>
+          <h2 className="text-2xl font-semibold">{plan.region.name}: the optimised plan</h2>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => exportCsv(plan)} data-testid="button-export-csv">
+          <Download className="w-4 h-4 mr-2" />Export hourly CSV
+        </Button>
       </div>
+      <KpiTiles optimized={plan.metrics.optimized} baseline={plan.metrics.baseline} />
+      <CapacityPlanChart optimized={plan.plan.optimized} baseline={plan.plan.baseline} region={plan.region} />
+      <DispatchChart plan={plan} />
+      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
+        <MarginalValueChart plan={plan} />
+        <FrontierChart frontier={frontier} loading={frontierLoading} current={plan.metrics.optimized} baseline={plan.metrics.baseline} />
+      </div>
+      <ResultsTable optimized={plan.metrics.optimized} baseline={plan.metrics.baseline} />
+      <MethodCard plan={plan} />
     </div>
   );
 }

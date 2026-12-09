@@ -135,6 +135,6 @@ describe("AI mentor offline mode", () => {
     });
     expect(text).toContain("Kutch");
     expect(text).toContain("6.3% cheaper");
-    expect(text).toContain("500.0 t CO");
+    expect(text).toContain("500.0 kt CO");
   });
 });

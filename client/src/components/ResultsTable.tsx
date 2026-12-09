@@ -1,99 +1,59 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TrendingDown, TrendingUp } from "lucide-react";
-
-export interface OptimizationResults {
-  optimized: {
-    cost: number;
-    emissions: number;
-    reliability: number;
-    renewableShare: number;
-  };
-  baseline: {
-    cost: number;
-    emissions: number;
-    reliability: number;
-    renewableShare: number;
-  };
-}
+import type { PlanMetrics } from "@shared/api-types";
+import { delta, fmt } from "@/lib/energy";
 
 interface ResultsTableProps {
-  results: OptimizationResults;
+  optimized: PlanMetrics;
+  baseline: PlanMetrics;
 }
 
-export default function ResultsTable({ results }: ResultsTableProps) {
-  const calculateImprovement = (optimized: number, baseline: number, inverse: boolean = false) => {
-    const improvement = ((baseline - optimized) / baseline) * 100;
-    return inverse ? -improvement : improvement;
-  };
+const ROWS: { label: string; key: keyof PlanMetrics; format: (v: number) => string; higherIsBetter: boolean }[] = [
+  { label: "System cost", key: "costPerMWh", format: fmt.rsPerMWh, higherIsBetter: false },
+  { label: "Annual cost", key: "totalCostCrorePerYear", format: (v) => `₹${fmt.int(v)} crore`, higherIsBetter: false },
+  { label: "CO₂ per year", key: "emissionsTonnesPerYear", format: fmt.kt, higherIsBetter: false },
+  { label: "Renewable share", key: "renewableSharePct", format: fmt.pct, higherIsBetter: true },
+  { label: "Reliability (no backup)", key: "reliabilityPct", format: (v) => `${v.toFixed(2)}%`, higherIsBetter: true },
+  { label: "Solar and wind curtailed", key: "curtailmentPct", format: fmt.pct, higherIsBetter: false },
+  { label: "Grid imports", key: "gridImportGWh", format: (v) => `${fmt.int(v)} GWh`, higherIsBetter: false },
+  { label: "Peak grid import", key: "peakGridImportMW", format: fmt.mw, higherIsBetter: false },
+  { label: "Battery cycles per year", key: "batteryCyclesPerYear", format: (v) => fmt.int(v), higherIsBetter: true },
+];
 
-  const renderChange = (optimized: number, baseline: number, inverse: boolean = false) => {
-    const improvement = calculateImprovement(optimized, baseline, inverse);
-    const isPositive = improvement > 0;
-    
-    return (
-      <div className={`flex items-center gap-1 text-sm ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
-        {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-        <span>{Math.abs(improvement).toFixed(1)}%</span>
-      </div>
-    );
-  };
-
+export default function ResultsTable({ optimized, baseline }: ResultsTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Optimization Results</CardTitle>
-        <CardDescription>
-          Comparison between AI-optimized solution and greedy baseline
-        </CardDescription>
+        <CardTitle>Side by side</CardTitle>
+        <CardDescription>Both plans aim for the same annual solar and wind energy; only the optimiser accounts for when it arrives.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Metric</TableHead>
-              <TableHead className="text-right">Optimized Solution</TableHead>
-              <TableHead className="text-right">Greedy Baseline</TableHead>
-              <TableHead className="text-right">Change</TableHead>
+              <TableHead className="text-right">Optimised plan</TableHead>
+              <TableHead className="text-right">Rule of thumb</TableHead>
+              <TableHead className="text-right">Difference</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow>
-              <TableCell className="font-medium">Cost (₹/MWh)</TableCell>
-              <TableCell className="text-right font-semibold" data-testid="text-cost-optimized">
-                ₹{results.optimized.cost.toFixed(2)}
-              </TableCell>
-              <TableCell className="text-right" data-testid="text-cost-baseline">
-                ₹{results.baseline.cost.toFixed(2)}
-              </TableCell>
-              <TableCell className="text-right">
-                {renderChange(results.optimized.cost, results.baseline.cost)}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="font-medium">Emissions (kg CO₂)</TableCell>
-              <TableCell className="text-right font-semibold" data-testid="text-emissions-optimized">
-                {results.optimized.emissions.toFixed(2)}
-              </TableCell>
-              <TableCell className="text-right" data-testid="text-emissions-baseline">
-                {results.baseline.emissions.toFixed(2)}
-              </TableCell>
-              <TableCell className="text-right">
-                {renderChange(results.optimized.emissions, results.baseline.emissions)}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="font-medium">Reliability (%)</TableCell>
-              <TableCell className="text-right font-semibold" data-testid="text-reliability-optimized">
-                {results.optimized.reliability.toFixed(1)}%
-              </TableCell>
-              <TableCell className="text-right" data-testid="text-reliability-baseline">
-                {results.baseline.reliability.toFixed(1)}%
-              </TableCell>
-              <TableCell className="text-right">
-                {renderChange(results.optimized.reliability, results.baseline.reliability, true)}
-              </TableCell>
-            </TableRow>
+            {ROWS.map((row) => {
+              const o = optimized[row.key];
+              const b = baseline[row.key];
+              const d = delta(o, b, row.higherIsBetter);
+              const showPct = row.key !== "batteryCyclesPerYear" && Math.abs(b) > 1e-9;
+              return (
+                <TableRow key={row.key}>
+                  <TableCell className="font-medium">{row.label}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums" data-testid={`text-${row.key}-optimized`}>{row.format(o)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground" data-testid={`text-${row.key}-baseline`}>{row.format(b)}</TableCell>
+                  <TableCell className={`text-right tabular-nums ${d.same ? "text-muted-foreground" : d.better ? "text-emerald-700" : "text-red-700"}`}>
+                    {d.same ? "–" : showPct ? `${d.pct > 0 ? "+" : ""}${d.pct.toFixed(1)}%` : `${d.diff > 0 ? "+" : ""}${fmt.int(d.diff)}`}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </CardContent>

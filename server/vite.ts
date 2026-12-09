@@ -31,10 +31,8 @@ export async function setupVite(app: Express, server: Server) {
     configFile: false,
     customLogger: {
       ...viteLogger,
-      error: (msg, options) => {
-        viteLogger.error(msg, options);
-        process.exit(1);
-      },
+      // Log transform errors instead of exiting: they are usually transient while editing.
+      error: (msg, options) => viteLogger.error(msg, options),
     },
     server: serverOptions,
     appType: "custom",

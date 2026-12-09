@@ -42,19 +42,19 @@ export function offlineMentorResponse(context?: MentorContext): string {
   const costPct = context.baselineCost > 0 ? (costDelta / context.baselineCost) * 100 : 0;
   lines.push(
     costDelta >= 0
-      ? `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh against ₹${context.baselineCost.toFixed(0)}/MWh for the greedy baseline, ${costPct.toFixed(1)}% cheaper.`
-      : `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh, ${Math.abs(costPct).toFixed(1)}% more than the greedy baseline (₹${context.baselineCost.toFixed(0)}/MWh), because your priority slider favours emissions over cost.`,
+      ? `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh against ₹${context.baselineCost.toFixed(0)}/MWh for the rule-of-thumb plan, ${costPct.toFixed(1)}% cheaper.`
+      : `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh, ${Math.abs(costPct).toFixed(1)}% more than the rule-of-thumb plan (₹${context.baselineCost.toFixed(0)}/MWh), because your priority slider favours emissions over cost.`,
   );
   if (context.optimizedEmissions !== undefined && context.baselineEmissions !== undefined) {
     const saved = context.baselineEmissions - context.optimizedEmissions;
     lines.push(
       saved >= 0
-        ? `It emits ${(saved / 1000).toFixed(1)} t CO₂ less than the baseline over the forecast window.`
-        : `It emits ${(Math.abs(saved) / 1000).toFixed(1)} t CO₂ more than the baseline over the forecast window.`,
+        ? `It emits ${(saved / 1000).toFixed(1)} kt CO₂ a year less than the rule-of-thumb plan.`
+        : `It emits ${(Math.abs(saved) / 1000).toFixed(1)} kt CO₂ a year more than the rule-of-thumb plan.`,
     );
   }
   if (context.renewableShare !== undefined) {
-    lines.push(`Renewables cover ${context.renewableShare.toFixed(1)}% of demand; the rest comes from the grid at ₹4,500/MWh and 950 kg CO₂/MWh, so every extra point of renewable share lowers both.`);
+    lines.push(`Renewables cover ${context.renewableShare.toFixed(1)}% of demand; the rest comes from grid imports (about 0.72 t CO₂ per MWh) or diesel backup.`);
   }
   lines.push("Try moving the cost–emissions slider or changing the energy focus, then run it again to see how the trade-off shifts.");
   return lines.join("\n\n");
@@ -120,8 +120,8 @@ Region: ${context.region || "N/A"}
 Optimized Cost: ₹${context.optimizedCost?.toFixed(2) || "N/A"}/MWh
 Baseline Cost: ₹${context.baselineCost?.toFixed(2) || "N/A"}/MWh
 Cost Savings: ${context.optimizedCost && context.baselineCost ? ((context.baselineCost - context.optimizedCost) / context.baselineCost * 100).toFixed(1) + "%" : "N/A"}
-Optimized Emissions: ${context.optimizedEmissions?.toFixed(2) || "N/A"} kg CO₂
-Baseline Emissions: ${context.baselineEmissions?.toFixed(2) || "N/A"} kg CO₂
+Optimized Emissions: ${context.optimizedEmissions?.toFixed(0) || "N/A"} t CO₂ per year
+Baseline (rule-of-thumb) Emissions: ${context.baselineEmissions?.toFixed(0) || "N/A"} t CO₂ per year
 Renewable Share: ${context.renewableShare?.toFixed(1) || "N/A"}%`;
 
     messages.push({ role: "system", content: contextMessage });
