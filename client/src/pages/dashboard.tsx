@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import ConfigSidebar, { type OptimizationConfig } from "@/components/ConfigSidebar";
 import Dashboard from "@/components/Dashboard";
-import { TrendingUp } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -68,12 +67,16 @@ export default function DashboardPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-[1500px]">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <TrendingUp className="w-8 h-8 text-primary" />
-          <h1 className="text-4xl font-bold">Regional Energy Planner</h1>
+      <div className="mb-10">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          {["Linear program · HiGHS", "NASA POWER 2023 · hourly", "6 regions", "Cost ↔ CO₂ trade-off"].map((t) => (
+            <span key={t} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-muted-foreground">{t}</span>
+          ))}
         </div>
-        <p className="text-muted-foreground max-w-3xl">
+        <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-3">
+          <span className="text-gradient">Regional Energy Planner</span>
+        </h1>
+        <p className="text-muted-foreground text-lg max-w-3xl">
           Plan the solar, wind and storage a region should add, and how to run them hour by hour, from a year of NASA weather.
           One linear program balances cost against emissions; a rule-of-thumb plan shows what the optimisation adds.
         </p>

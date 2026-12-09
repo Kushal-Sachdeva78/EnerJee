@@ -2,7 +2,7 @@ import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Toolt
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FrontierResponse, PlanMetrics } from "@shared/api-types";
-import { PLAN_COLORS, fmt } from "@/lib/energy";
+import { CHART, PLAN_COLORS, fmt } from "@/lib/energy";
 import SeriesLegend from "./SeriesLegend";
 
 interface Props {
@@ -45,7 +45,7 @@ export default function FrontierChart({ frontier, loading, current, baseline }: 
       <CardContent className="space-y-3">
         <SeriesLegend items={[
           { label: "Optimal trade-off", color: PLAN_COLORS.optimized, line: true },
-          { label: "This plan", color: "hsl(220 8% 15%)" },
+          { label: "This plan", color: CHART.ink },
           { label: "Rule of thumb", color: PLAN_COLORS.baseline },
         ]} />
         <div className="h-[280px] relative">
@@ -56,17 +56,17 @@ export default function FrontierChart({ frontier, loading, current, baseline }: 
           )}
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart margin={{ top: 8, right: 16, left: 8, bottom: 20 }}>
-              <CartesianGrid stroke="hsl(220 6% 88%)" />
+              <CartesianGrid stroke={CHART.grid} />
               <XAxis type="number" dataKey="emissions" domain={["auto", "auto"]} tickLine={false} axisLine={false}
-                tick={{ fontSize: 11, fill: "hsl(220 6% 35%)" }} tickFormatter={(v: number) => `${fmt.int(v)} kt`}
-                label={{ value: "CO₂ per year", position: "insideBottom", offset: -12, fontSize: 11, fill: "hsl(220 6% 35%)" }} />
+                tick={{ fontSize: 11, fill: CHART.muted }} tickFormatter={(v: number) => `${fmt.int(v)} kt`}
+                label={{ value: "CO₂ per year", position: "insideBottom", offset: -12, fontSize: 11, fill: CHART.muted }} />
               <YAxis type="number" dataKey="cost" domain={["auto", "auto"]} tickLine={false} axisLine={false} width={84}
-                tick={{ fontSize: 11, fill: "hsl(220 6% 35%)" }} tickFormatter={(v: number) => fmt.rsPerMWh(v)} />
+                tick={{ fontSize: 11, fill: CHART.muted }} tickFormatter={(v: number) => fmt.rsPerMWh(v)} />
               <Tooltip content={<FrontierTooltip />} />
               <Line data={curve} dataKey="cost" type="monotone" stroke={PLAN_COLORS.optimized} strokeWidth={2}
-                dot={{ r: 4, fill: PLAN_COLORS.optimized, stroke: "#fff", strokeWidth: 2 }} isAnimationActive={false} />
+                dot={{ r: 4, fill: PLAN_COLORS.optimized, stroke: "hsl(222 28% 8%)", strokeWidth: 2 }} isAnimationActive={false} />
               <Scatter data={rule} dataKey="cost" fill={PLAN_COLORS.baseline} shape="circle" />
-              <Scatter data={here} dataKey="cost" fill="hsl(220 8% 15%)" shape="diamond" />
+              <Scatter data={here} dataKey="cost" fill={CHART.ink} shape="diamond" />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

@@ -10,6 +10,19 @@ import MarginalValueChart from "./planner/MarginalValueChart";
 import FrontierChart from "./planner/FrontierChart";
 import MethodCard from "./planner/MethodCard";
 
+function Section({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-3">
+        <span className="font-display text-xs font-semibold tracking-widest text-primary">{n}</span>
+        <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3>
+        <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
 interface DashboardProps {
   plan?: PlanResponse;
   frontier?: FrontierResponse;
@@ -57,25 +70,35 @@ export default function Dashboard({ plan, frontier, frontierLoading }: Dashboard
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-muted-foreground">{plan.region.state}</p>
-          <h2 className="text-2xl font-semibold">{plan.region.name}: the optimised plan</h2>
+          <p className="text-sm text-muted-foreground">{plan.region.state} · {plan.region.lat.toFixed(2)}°N {plan.region.lon.toFixed(2)}°E</p>
+          <h2 className="text-3xl font-semibold">{plan.region.name}: the optimised plan</h2>
         </div>
         <Button variant="outline" size="sm" onClick={() => exportCsv(plan)} data-testid="button-export-csv">
           <Download className="w-4 h-4 mr-2" />Export hourly CSV
         </Button>
       </div>
-      <KpiTiles optimized={plan.metrics.optimized} baseline={plan.metrics.baseline} />
-      <CapacityPlanChart optimized={plan.plan.optimized} baseline={plan.plan.baseline} region={plan.region} />
-      <DispatchChart plan={plan} />
-      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
-        <MarginalValueChart plan={plan} />
-        <FrontierChart frontier={frontier} loading={frontierLoading} current={plan.metrics.optimized} baseline={plan.metrics.baseline} />
-      </div>
-      <ResultsTable optimized={plan.metrics.optimized} baseline={plan.metrics.baseline} />
-      <MethodCard plan={plan} />
+      <Section n="01" title="Outcome">
+        <KpiTiles optimized={plan.metrics.optimized} baseline={plan.metrics.baseline} />
+      </Section>
+      <Section n="02" title="What to build">
+        <CapacityPlanChart optimized={plan.plan.optimized} baseline={plan.plan.baseline} region={plan.region} />
+      </Section>
+      <Section n="03" title="How it runs">
+        <DispatchChart plan={plan} />
+      </Section>
+      <Section n="04" title="Prices and trade-offs">
+        <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
+          <MarginalValueChart plan={plan} />
+          <FrontierChart frontier={frontier} loading={frontierLoading} current={plan.metrics.optimized} baseline={plan.metrics.baseline} />
+        </div>
+      </Section>
+      <Section n="05" title="Details">
+        <ResultsTable optimized={plan.metrics.optimized} baseline={plan.metrics.baseline} />
+        <MethodCard plan={plan} />
+      </Section>
     </div>
   );
 }

@@ -407,40 +407,40 @@
     --opaque-button-border-intensity: 9;
     --elevate-1: rgba(255, 255, 255, 0.04);
     --elevate-2: rgba(255, 255, 255, 0.09);
-    --background: 220 6% 8%;
-    --foreground: 220 4% 96%;
-    --border: 220 5% 18%;
-    --card: 220 5% 10%;
-    --card-foreground: 220 4% 96%;
-    --card-border: 220 6% 13%;
-    --sidebar: 220 6% 12%;
+    --background: 222 33% 5%;
+    --foreground: 210 20% 96%;
+    --border: 220 18% 15%;
+    --card: 222 28% 8%;
+    --card-foreground: 210 20% 96%;
+    --card-border: 220 18% 14%;
+    --sidebar: 222 28% 8%;
     --sidebar-foreground: 220 4% 96%;
     --sidebar-border: 220 5% 16%;
     --sidebar-primary: 164 69% 45%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 8% 16%;
+    --sidebar-accent: 222 20% 14%;
     --sidebar-accent-foreground: 220 4% 96%;
     --sidebar-ring: 164 69% 45%;
-    --popover: 220 6% 14%;
-    --popover-foreground: 220 4% 96%;
-    --popover-border: 220 5% 18%;
-    --primary: 164 69% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 10% 18%;
-    --secondary-foreground: 220 4% 96%;
-    --muted: 220 12% 16%;
-    --muted-foreground: 220 6% 65%;
-    --accent: 164 69% 45%;
-    --accent-foreground: 0 0% 100%;
+    --popover: 222 28% 9%;
+    --popover-foreground: 210 20% 96%;
+    --popover-border: 220 18% 16%;
+    --primary: 158 64% 48%;
+    --primary-foreground: 160 40% 6%;
+    --secondary: 222 20% 13%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 222 22% 11%;
+    --muted-foreground: 218 12% 66%;
+    --accent: 222 20% 15%;
+    --accent-foreground: 210 20% 96%;
     --destructive: 0 84% 42%;
     --destructive-foreground: 0 0% 100%;
-    --input: 220 8% 28%;
-    --ring: 164 69% 45%;
-    --chart-1: 164 69% 45%;
-    --chart-2: 164 69% 45%;
-    --chart-3: 186 100% 55%;
-    --chart-4: 280 65% 65%;
-    --chart-5: 45 93% 62%;
+    --input: 220 18% 20%;
+    --ring: 158 64% 48%;
+    --chart-1: 158 64% 48%;
+    --chart-2: 199 89% 60%;
+    --chart-3: 38 92% 55%;
+    --chart-4: 262 83% 72%;
+    --chart-5: 0 80% 66%;
     --shadow-2xs: 0px 2px 0px 0px hsl(220 4% 96% / 0);
     --shadow-xs: 0px 2px 0px 0px hsl(220 4% 96% / 0);
     --shadow-sm:
@@ -695,4 +695,38 @@
   --legend-muted: oklch(0.274 0.006 286.033);
   --legend-muted-foreground: oklch(0.705 0.015 286.067);
   --legend-track: oklch(0.274 0.006 286.033);
+}
+
+
+/* ---- EnerJee v2 look: dark control-room surfaces ----------------------------------------- */
+@layer base {
+  html.dark body {
+    background-color: hsl(var(--background));
+    background-image:
+      radial-gradient(1100px 600px at 8% -8%, hsl(158 64% 40% / 0.16), transparent 60%),
+      radial-gradient(900px 520px at 100% 0%, hsl(199 89% 55% / 0.10), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, hsl(262 83% 60% / 0.08), transparent 60%),
+      linear-gradient(hsl(210 40% 98% / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(210 40% 98% / 0.025) 1px, transparent 1px);
+    background-size: auto, auto, auto, 44px 44px, 44px 44px;
+    background-attachment: fixed;
+  }
+  h1, h2, h3, .font-display {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+@utility glass {
+  background-color: hsl(var(--card) / 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-color: hsl(210 40% 98% / 0.07);
+  box-shadow: inset 0 1px 0 0 hsl(210 40% 98% / 0.05), 0 24px 48px -24px rgb(0 0 0 / 0.65);
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(100deg, hsl(158 70% 62%), hsl(190 90% 62%) 55%, hsl(262 83% 78%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

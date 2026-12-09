@@ -4,11 +4,11 @@ import { animate, createTimeline, stagger, svg } from "animejs";
 // The hero graphic: sun, wind and water feeding a city through a battery, drawn with Anime.js.
 // Lines draw themselves in, then pulses of energy travel along them on a loop.
 const PATHS = [
-  { id: "solar", d: "M90 70 C 200 70, 230 150, 330 150", color: "#f2a600" },
-  { id: "wind", d: "M90 150 C 190 150, 230 150, 330 150", color: "#00b894" },
-  { id: "hydro", d: "M90 230 C 200 230, 230 150, 330 150", color: "#257de0" },
-  { id: "battery", d: "M330 150 C 400 150, 420 150, 470 150", color: "#6a4ce2" },
-  { id: "city", d: "M470 150 C 520 150, 540 150, 590 150", color: "hsl(164 69% 35%)" },
+  { id: "solar", d: "M90 70 C 200 70, 230 150, 330 150", color: "#d28e05" },
+  { id: "wind", d: "M90 150 C 190 150, 230 150, 330 150", color: "#00a888" },
+  { id: "hydro", d: "M90 230 C 200 230, 230 150, 330 150", color: "#338ced" },
+  { id: "battery", d: "M330 150 C 400 150, 420 150, 470 150", color: "#9887ef" },
+  { id: "city", d: "M470 150 C 520 150, 540 150, 590 150", color: "hsl(158 64% 48%)" },
 ];
 
 export default function EnergyFlowHero() {
@@ -51,20 +51,20 @@ export default function EnergyFlowHero() {
           className="flow-line" opacity="0.85" />
       ))}
       {PATHS.map((p) => (
-        <circle key={`pulse-${p.id}`} className="flow-pulse" data-path={p.id} r="5" fill={p.color} opacity="0" />
+        <circle key={`pulse-${p.id}`} className="flow-pulse" data-path={p.id} r="5" fill={p.color} opacity="0" style={{ filter: `drop-shadow(0 0 6px ${p.color})` }} />
       ))}
       {[
-        { x: 70, y: 70, label: "Solar", color: "#f2a600" },
-        { x: 70, y: 150, label: "Wind", color: "#00b894" },
-        { x: 70, y: 230, label: "Hydro", color: "#257de0" },
-        { x: 330, y: 150, label: "Grid node", color: "hsl(220 8% 15%)" },
-        { x: 470, y: 150, label: "Battery", color: "#6a4ce2" },
-        { x: 610, y: 150, label: "City", color: "hsl(164 69% 35%)" },
+        { x: 70, y: 70, label: "Solar", color: "#d28e05" },
+        { x: 70, y: 150, label: "Wind", color: "#00a888" },
+        { x: 70, y: 230, label: "Hydro", color: "#338ced" },
+        { x: 330, y: 150, label: "Grid node", color: "hsl(210 20% 96%)" },
+        { x: 470, y: 150, label: "Battery", color: "#9887ef" },
+        { x: 610, y: 150, label: "City", color: "hsl(158 64% 48%)" },
       ].map((n) => (
         <g key={n.label} className="flow-node" style={{ transformOrigin: `${n.x}px ${n.y}px`, transformBox: "view-box" }}>
-          <circle cx={n.x} cy={n.y} r="20" fill="white" stroke={n.color} strokeWidth="3" />
+          <circle cx={n.x} cy={n.y} r="20" fill="hsl(222 28% 8%)" stroke={n.color} strokeWidth="3" style={{ filter: `drop-shadow(0 0 10px ${n.color})` }} />
           <circle cx={n.x} cy={n.y} r="7" fill={n.color} />
-          <text x={n.x} y={n.y + 40} textAnchor="middle" fontSize="13" fill="hsl(220 6% 35%)">{n.label}</text>
+          <text x={n.x} y={n.y + 40} textAnchor="middle" fontSize="13" fill="hsl(218 12% 66%)">{n.label}</text>
         </g>
       ))}
     </svg>
