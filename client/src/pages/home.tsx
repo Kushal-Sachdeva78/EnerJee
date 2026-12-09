@@ -34,7 +34,7 @@ export default function HomePage() {
         <div className="text-center max-w-4xl mx-auto">
           <div className="flex items-center justify-center gap-3 mb-6">
             <Zap className="w-12 h-12 text-primary" />
-            <h1 className="md:text-[125px] italic text-[#1c9776] bg-[transparent] font-normal text-[125px]" style={{ fontFamily: "'Times New Roman MT Condensed', 'Times New Roman', serif", letterSpacing: '-0.08em' }}>
+            <h1 className="md:text-[125px] italic text-[#1c9776] bg-transparent font-normal text-[125px]" style={{ fontFamily: "'Times New Roman MT Condensed', 'Times New Roman', serif", letterSpacing: '-0.08em' }}>
               EnerJee
             </h1>
           </div>
