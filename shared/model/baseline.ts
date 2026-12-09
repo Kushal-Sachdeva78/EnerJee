@@ -8,9 +8,9 @@
 //    evenly through each day (run-of-river), import from the grid up to the limit, and cover
 //    anything left with diesel backup.
 
-import { type Region, TECH, GRID, annualisedCost } from "./regions";
-import { type RegionYear, type PlanningHorizon, annualCapacityFactor } from "./profiles";
-import type { Allowed, Capacity, HourDispatch } from "./lp";
+import { TECH, VALUE_OF_LOST_LOAD, annualisedCost } from "./regions";
+import { gridPriceAt } from "./lp";
+import type { Allowed, Capacity, HourDispatch, PlanningInputs } from "./types";
 
 export interface BaselinePlan { capacity: Capacity; hours: HourDispatch[] }
 
@@ -20,12 +20,11 @@ export function lcoe(tech: "solar" | "wind", capacityFactor: number): number {
 }
 
 export function ruleOfThumbPlan(
-  year: RegionYear, horizon: PlanningHorizon, allowed: Allowed, targetRenewableMWhPerYear: number,
+  inputs: PlanningInputs, allowed: Allowed, targetRenewableMWhPerYear: number,
 ): BaselinePlan {
-  const region: Region = year.region;
-  const cf = { solar: annualCapacityFactor(year.solarCF), wind: annualCapacityFactor(year.windCF) };
-  const existingMWh =
-    region.existing.solarMW * cf.solar * 8760 + region.existing.windMW * cf.wind * 8760;
+  const { region } = inputs;
+  const cf = { solar: inputs.annualSolarCF, wind: inputs.annualWindCF };
+  const existingMWh = region.existing.solarMW * cf.solar * 8760 + region.existing.windMW * cf.wind * 8760;
   let gap = Math.max(0, targetRenewableMWhPerYear - existingMWh);
 
   const options = (["solar", "wind"] as const)
@@ -44,20 +43,19 @@ export function ruleOfThumbPlan(
 
   const S = region.existing.solarMW + capacity.newSolarMW;
   const W = region.existing.windMW + capacity.newWindMW;
-  const hours: HourDispatch[] = horizon.index.map((yi, t) => {
-    const demand = year.demandMW[yi];
-    const solarAvailable = year.solarCF[yi] * S;
-    const windAvailable = year.windCF[yi] * W;
+  const hours: HourDispatch[] = inputs.demandMW.map((demand, t) => {
+    const solarAvailable = inputs.solarCF[t] * S;
+    const windAvailable = inputs.windCF[t] * W;
     let rest = demand;
     const solar = Math.min(solarAvailable, rest); rest -= solar;
     const wind = Math.min(windAvailable, rest); rest -= wind;
-    const hydroFlat = year.hydroDailyBudgetMWh[horizon.dayOfYear[horizon.dayKey[t]]] / 24;
+    const hydroFlat = inputs.hydroBudgetMWh[inputs.dayKey[t]] / 24;
     const hydro = Math.min(hydroFlat, region.existing.hydroMW, rest); rest -= hydro;
     const grid = Math.min(region.gridImportLimitMW, rest); rest -= grid;
     const backup = rest;
-    const gridPrice = GRID.basePricePerMWh * GRID.todMultiplier(year.hourOfDay[yi]);
+    const gridPrice = gridPriceAt(inputs.hourOfDay[t]);
     // The cost of the last source used this hour, for the marginal-cost chart.
-    const marginalValue = backup > 1e-9 ? 30000 : grid > 1e-9 ? gridPrice : hydro > 1e-9 ? TECH.hydro.variablePerMWh : 0;
+    const marginalValue = backup > 1e-9 ? VALUE_OF_LOST_LOAD : grid > 1e-9 ? gridPrice : hydro > 1e-9 ? TECH.hydro.variablePerMWh : 0;
     return {
       demand, solar, wind, hydro, grid, charge: 0, discharge: 0, soc: 0, backup,
       solarAvailable, windAvailable, gridPrice, marginalValue,

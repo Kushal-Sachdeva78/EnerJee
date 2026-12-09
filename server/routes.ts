@@ -3,8 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./testAuth";
 import { runPlan, runFrontier } from "./model/planner";
-import { REGIONS } from "./model/regions";
-import { impliedCarbonPrice } from "./model/lp";
+import { REGIONS } from "@shared/model/regions";
+import { impliedCarbonPrice } from "@shared/model/lp";
 import { getEnergyMentorResponse, isMentorOnline } from "./openai";
 import { z } from "zod";
 
@@ -39,6 +39,14 @@ const chatMessageSchema = z.object({
     optimizedEmissions: z.number().optional(),
     baselineEmissions: z.number().optional(),
     renewableShare: z.number().optional(),
+    baselineRenewableShare: z.number().optional(),
+    reliability: z.number().optional(),
+    newSolarMW: z.number().optional(),
+    newWindMW: z.number().optional(),
+    batteryMWh: z.number().optional(),
+    batteryMW: z.number().optional(),
+    curtailment: z.number().optional(),
+    carbonPriceRsPerTonne: z.number().optional(),
   }).optional(),
 });
 

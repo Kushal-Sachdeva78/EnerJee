@@ -4,7 +4,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { type Region, HYDRO_MONTHLY_CF } from "./regions";
+import { type Region, HYDRO_MONTHLY_CF, getRegion } from "@shared/model/regions";
+import type { PlanningInputs } from "@shared/model/types";
 
 export interface WeatherHour {
   timestamp: string; // local solar time, "2023-07-10T19:00"
@@ -202,4 +203,37 @@ export function annualCapacityFactor(series: Float64Array): number {
   let s = 0;
   for (const v of series) s += v;
   return s / series.length;
+}
+
+export const DEMAND_SOURCE_MODELLED =
+  "Modelled: a daily load shape for an Indian distribution zone, raised by cooling and heating load from " +
+  "NASA POWER temperature, scaled to the region's peak (a stated assumption).";
+
+/** Reduces a region's year to the four representative weeks the linear program uses. */
+export function buildPlanningInputs(regionOrName: Region | string, year = 2023): PlanningInputs {
+  const region = typeof regionOrName === "string" ? getRegion(regionOrName) : regionOrName;
+  if (!region) throw Object.assign(new Error(`Unknown region "${regionOrName}"`), { status: 400 });
+  const y = buildRegionYear(region, year);
+  const h = planningHorizon();
+  const pick = (series: ArrayLike<number>) => h.index.map((i) => series[i]);
+  return {
+    region,
+    year,
+    hourWeight: h.hourWeight,
+    weeks: REPRESENTATIVE_WEEKS.map((w) => ({
+      id: w.id, label: w.label, startDay: w.startDay,
+      startISO: y.timestamps[w.startDay * 24].slice(0, 10),
+    })),
+    timestamps: h.index.map((i) => y.timestamps[i]),
+    hourOfDay: h.index.map((i) => y.hourOfDay[i]),
+    week: h.week,
+    dayKey: h.dayKey,
+    solarCF: pick(y.solarCF),
+    windCF: pick(y.windCF),
+    demandMW: pick(y.demandMW),
+    hydroBudgetMWh: h.dayOfYear.map((d) => y.hydroDailyBudgetMWh[d]),
+    annualSolarCF: annualCapacityFactor(y.solarCF),
+    annualWindCF: annualCapacityFactor(y.windCF),
+    demandSource: DEMAND_SOURCE_MODELLED,
+  };
 }

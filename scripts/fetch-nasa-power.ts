@@ -3,7 +3,7 @@
 // Run with: npx tsx scripts/fetch-nasa-power.ts [year]
 import fs from "node:fs";
 import path from "node:path";
-import { REGIONS } from "../server/model/regions";
+import { REGIONS } from "../shared/model/regions";
 
 const year = Number(process.argv[2] ?? 2023);
 const params = ["ALLSKY_SFC_SW_DWN", "T2M", "WS50M"]; // GHI (W/m2), air temperature at 2 m (C), wind speed at 50 m (m/s)
