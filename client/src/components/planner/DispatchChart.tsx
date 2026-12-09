@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FluidTabs } from "@/components/fluid-tabs";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import type { DispatchRow, PlanResponse } from "@shared/api-types";
-import { SOURCES, fmt } from "@/lib/energy";
+import { CHART, SOURCES, fmt } from "@/lib/energy";
 import SeriesLegend from "./SeriesLegend";
 
 const WEEK_ICONS = [<Snowflake key="w" size={18} />, <Sun key="s" size={18} />, <CloudRain key="m" size={18} />, <Leaf key="p" size={18} />];
@@ -19,7 +19,7 @@ function DispatchTooltip({ active, payload, label }: any) {
   const row: DispatchRow & { charge: number } = payload[0].payload;
   const rows = [
     ...SOURCES.map((s) => ({ label: s.label, color: s.color, value: row[s.key as keyof DispatchRow] as number })),
-    { label: "Battery charging", color: "#6a4ce2", value: -row.batteryCharge },
+    { label: "Battery charging", color: "#9887ef", value: -row.batteryCharge },
   ].filter((r) => Math.abs(r.value) > 0.5);
   return (
     <div className="rounded-md border bg-popover px-3 py-2 text-xs shadow-md min-w-[190px]">
@@ -85,26 +85,26 @@ export default function DispatchChart({ plan }: { plan: PlanResponse }) {
       <CardContent className="space-y-3">
         <SeriesLegend items={[
           ...SOURCES.map((s) => ({ label: s.label, color: s.color })),
-          { label: "Demand", color: "hsl(220 8% 15%)", line: true },
+          { label: "Demand", color: CHART.ink, line: true },
         ]} />
         <div className="h-[340px]">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 8, right: 12, left: 4, bottom: 0 }} stackOffset="sign">
-              <CartesianGrid vertical={false} stroke="hsl(220 6% 88%)" />
-              <XAxis dataKey="time" interval={23} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "hsl(220 6% 35%)" }}
+              <CartesianGrid vertical={false} stroke={CHART.grid} />
+              <XAxis dataKey="time" interval={23} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: CHART.muted }}
                 tickFormatter={(t: string) => t.split(" ")[0]} />
-              <YAxis tickLine={false} axisLine={false} width={52} tick={{ fontSize: 11, fill: "hsl(220 6% 35%)" }}
+              <YAxis tickLine={false} axisLine={false} width={52} tick={{ fontSize: 11, fill: CHART.muted }}
                 tickFormatter={(v: number) => fmt.int(v)}
-                label={{ value: "MW", angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "hsl(220 6% 35%)" }} />
-              <Tooltip content={<DispatchTooltip />} cursor={{ stroke: "hsl(220 8% 15%)", strokeOpacity: 0.3 }} />
-              <ReferenceLine y={0} stroke="hsl(220 6% 70%)" />
+                label={{ value: "MW", angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: CHART.muted }} />
+              <Tooltip content={<DispatchTooltip />} cursor={{ stroke: CHART.ink, strokeOpacity: 0.25 }} />
+              <ReferenceLine y={0} stroke={CHART.zero} />
               {SOURCES.map((s) => (
                 <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stackId="supply"
-                  stroke="#fff" strokeWidth={0.75} fill={s.color} fillOpacity={0.92} isAnimationActive animationDuration={600} />
+                  stroke="hsl(222 28% 8%)" strokeWidth={0.75} fill={s.color} fillOpacity={0.9} isAnimationActive animationDuration={600} />
               ))}
               <Area type="monotone" dataKey="charge" name="Battery charging" stackId="charge"
-                stroke="#fff" strokeWidth={0.75} fill="#6a4ce2" fillOpacity={0.45} isAnimationActive animationDuration={600} />
-              <Line type="monotone" dataKey="demand" name="Demand" stroke="hsl(220 8% 15%)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                stroke="hsl(222 28% 8%)" strokeWidth={0.75} fill="#9887ef" fillOpacity={0.35} isAnimationActive animationDuration={600} />
+              <Line type="monotone" dataKey="demand" name="Demand" stroke={CHART.ink} strokeWidth={2} dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

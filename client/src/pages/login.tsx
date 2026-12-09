@@ -78,7 +78,7 @@ export default function LoginPage() {
             <div className="w-16 h-16 bg-primary rounded-xl flex items-center justify-center">
               <Leaf className="w-10 h-10 text-primary-foreground" />
             </div>
-            <h1 className="text-[110px] text-[#167a5f] italic font-bold" style={{ fontFamily: "'Times New Roman MT Condensed', 'Times New Roman', serif" }}>EnerJee</h1>
+            <h1 className="text-[110px] text-emerald-400 italic font-bold drop-shadow-[0_0_30px_hsl(158_64%_48%/0.35)]" style={{ fontFamily: "'Times New Roman MT Condensed', 'Times New Roman', serif" }}>EnerJee</h1>
           </div>
           <p className="text-xl text-muted-foreground mb-2">
             AI-Powered Energy Optimization for a Sustainable Future

@@ -32,11 +32,11 @@ export default function HomePage() {
     <div className="min-h-screen bg-background">
       <section className="container mx-auto px-4 pt-14 pb-10 md:pt-20">
         <div className="text-center max-w-4xl mx-auto">
-          <h1 className="italic text-[#1c9776] font-normal text-[96px] md:text-[125px] leading-none mb-6"
+          <h1 className="italic text-emerald-400 font-normal drop-shadow-[0_0_30px_hsl(158_64%_48%/0.35)] text-[96px] md:text-[125px] leading-none mb-6"
             style={{ fontFamily: "'Times New Roman MT Condensed', 'Times New Roman', serif", letterSpacing: "-0.08em" }}>
             EnerJee
           </h1>
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Plan a region's renewable energy mix</h2>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4"><span className="text-gradient">Plan a region's renewable energy mix</span></h2>
           <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
             How much solar, wind and storage should a region build, and how should it run them hour by hour?
             EnerJee answers with real weather and a linear program, then shows the trade-off between cost and carbon.

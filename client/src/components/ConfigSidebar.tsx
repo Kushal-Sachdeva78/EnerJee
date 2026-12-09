@@ -73,7 +73,7 @@ export default function ConfigSidebar({ onRunOptimization, isLoading = false }: 
             </SelectContent>
           </Select>
           {selected && (
-            <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground space-y-1">
+            <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 text-xs text-muted-foreground space-y-1">
               <p className="flex items-center gap-1.5 text-foreground"><MapPin className="w-3.5 h-3.5" />{selected.note}</p>
               <p>Peak demand {fmt.mw(selected.peakDemandMW)}; grid imports up to {fmt.mw(selected.gridImportLimitMW)}.</p>
               <p>
@@ -84,7 +84,7 @@ export default function ConfigSidebar({ onRunOptimization, isLoading = false }: 
           )}
         </div>
 
-        <div className="flex items-start gap-2 rounded-md border p-3 text-xs">
+        <div className="flex items-start gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 text-xs">
           <CloudSun className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <div>
             <p className="font-medium text-foreground">Weather: NASA POWER, 2023, hourly</p>
@@ -136,7 +136,7 @@ export default function ConfigSidebar({ onRunOptimization, isLoading = false }: 
         <Button
           onClick={() => onRunOptimization({ region, forecastMethod: "NASA POWER 2023 (hourly)", energyFocus: technologies, costWeight: costWeight[0] })}
           disabled={isLoading || !data}
-          className="w-full"
+          className="w-full font-semibold bg-gradient-to-r from-emerald-400 to-teal-400 text-emerald-950 hover:from-emerald-300 hover:to-teal-300 shadow-[0_0_24px_-4px_hsl(158_64%_48%/0.6)]"
           size="lg"
           data-testid="button-run-optimization"
         >

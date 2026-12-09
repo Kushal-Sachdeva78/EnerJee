@@ -1,21 +1,30 @@
 // Shared labels, colours and number formats for the planner dashboard.
 
-// Stack order (bottom to top) and colours. This order was checked with a colour-vision
-// validator: every neighbouring pair stays distinguishable for common colour-blindness types.
+// Stack order (bottom to top) and colours, stepped for the dark surface. The order was checked
+// with a colour-vision validator: every neighbouring pair stays distinguishable for common
+// colour-blindness types and every colour clears 3:1 contrast against the cards.
 export const SOURCES = [
-  { key: "hydro", label: "Hydro", color: "#257de0" },
-  { key: "solar", label: "Solar", color: "#f2a600" },
-  { key: "wind", label: "Wind", color: "#00b894" },
-  { key: "grid", label: "Grid import", color: "#f47230" },
-  { key: "batteryDischarge", label: "Battery out", color: "#6a4ce2" },
-  { key: "backup", label: "Diesel backup", color: "#ec4647" },
+  { key: "hydro", label: "Hydro", color: "#338ced" },
+  { key: "solar", label: "Solar", color: "#d28e05" },
+  { key: "wind", label: "Wind", color: "#00a888" },
+  { key: "grid", label: "Grid import", color: "#e76624" },
+  { key: "batteryDischarge", label: "Battery out", color: "#9887ef" },
+  { key: "backup", label: "Diesel backup", color: "#eb6263" },
 ] as const;
 
 export type SourceKey = (typeof SOURCES)[number]["key"];
 
 export const PLAN_COLORS = {
-  optimized: "hsl(164 69% 35%)", // the app's primary green
-  baseline: "#8a8f98",           // neutral grey for the comparison plan
+  optimized: "hsl(158 64% 48%)", // the app's primary green
+  baseline: "hsl(218 12% 58%)",  // neutral grey for the comparison plan
+};
+
+// Inks for axes, grid lines and reference marks on the dark cards.
+export const CHART = {
+  ink: "hsl(210 20% 96%)",
+  muted: "hsl(218 12% 66%)",
+  grid: "hsl(220 18% 18%)",
+  zero: "hsl(220 14% 34%)",
 };
 
 export const TECHNOLOGIES = [

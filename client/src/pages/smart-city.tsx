@@ -154,6 +154,14 @@ export default function SmartCityPage() {
     }
   }, [isAuthenticated, authLoading, toast]);
 
+  // Reset history when city changes to avoid mixing scenarios. This hook must run before the
+  // loading return below, or React sees a different number of hooks once auth has loaded.
+  useEffect(() => {
+    setHistory([]);
+    setResults(null);
+    setSimulationCount(0);
+  }, [selectedCity]);
+
   if (authLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -167,13 +175,6 @@ export default function SmartCityPage() {
 
   const cityConfig = CITIES[selectedCity];
   const totalInvestment = Object.values(investments).reduce((sum, val) => sum + val, 0);
-
-  // Reset history when city changes to avoid mixing scenarios
-  useEffect(() => {
-    setHistory([]);
-    setResults(null);
-    setSimulationCount(0);
-  }, [selectedCity]);
 
   const handleInvestmentChange = (source: keyof typeof investments, value: number[]) => {
     const newValue = value[0];
@@ -547,7 +548,7 @@ export default function SmartCityPage() {
                             {
                               name: 'Satisfaction',
                               value: results.publicSatisfaction,
-                              fill: '#167a5f'
+                              fill: 'hsl(158 64% 48%)'
                             }
                           ]}
                           startAngle={90}

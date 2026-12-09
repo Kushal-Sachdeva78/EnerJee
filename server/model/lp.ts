@@ -194,7 +194,8 @@ export async function solvePlan(
     throw new Error(`HiGHS returned status "${sol.Status}"`);
   }
 
-  const col = (name: string) => (sol.Columns[name] ? sol.Columns[name].Primal : 0);
+  // Every variable is non-negative; clear solver round-off such as -1e-12.
+  const col = (name: string) => Math.max(0, sol.Columns[name] ? sol.Columns[name].Primal : 0);
   const rowDual = new Map<string, number>();
   for (const r of sol.Rows as Array<{ Name: string; Dual: number }>) rowDual.set(r.Name, r.Dual);
 
