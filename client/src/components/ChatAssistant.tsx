@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MessageCircle, Send, Loader2 } from "lucide-react";
+import { MessageCircle, Send } from "lucide-react";
+import AITextLoading from "@/components/kokonutui/ai-text-loading";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -98,9 +99,13 @@ export default function ChatAssistant({ onSendMessage }: ChatAssistantProps) {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-muted text-muted-foreground rounded-lg px-4 py-2 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Thinking...</span>
+                <div className="bg-muted text-muted-foreground rounded-lg px-4 py-2">
+                  <AITextLoading
+                    className="text-sm"
+                    label="EnerJeePT is answering"
+                    texts={["Reading your plan…", "Checking the numbers…", "Writing an answer…"]}
+                    interval={1400}
+                  />
                 </div>
               </div>
             )}

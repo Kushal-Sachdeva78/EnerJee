@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Zap, Home, BarChart3, Building2, Brain, Mail, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 
 interface AppNavProps {
   isAuthenticated: boolean;
@@ -10,7 +10,7 @@ interface AppNavProps {
 
 const NAV_ITEMS = [
   { path: "/home", label: "Home", icon: Home, requiresAuth: true },
-  { path: "/forecasting", label: "Forecasting", icon: BarChart3, requiresAuth: true },
+  { path: "/forecasting", label: "Planner", icon: BarChart3, requiresAuth: true },
   { path: "/smart-city", label: "Smart City", icon: Building2, requiresAuth: true },
   { path: "/ai-mentor", label: "EnerJeePT", icon: Brain, requiresAuth: true },
   { path: "/contact", label: "Contact", icon: Mail, requiresAuth: false },
@@ -53,30 +53,38 @@ export default function AppNav({ isAuthenticated }: AppNavProps) {
             </div>
           </Link>
 
-          {/* Navigation Links */}
+          {/* Navigation Links: a pill glides under whichever link the pointer is on */}
           <div className="flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              if (item.requiresAuth && !isAuthenticated) return null;
-              const isActive = location === item.path;
-              const Icon = item.icon;
-              
-              return (
-                <Link key={item.path} href={item.path}>
-                  <Button
-                    variant="ghost"
+            <AnimatedBackground
+              className="rounded-md bg-accent"
+              transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}
+              enableHover
+            >
+              {NAV_ITEMS.filter((item) => !item.requiresAuth || isAuthenticated).map((item) => {
+                const isActive = location === item.path;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    href={item.path}
+                    data-id={item.path}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "gap-2",
-                      isActive && "bg-accent"
+                      "h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors",
+                      isActive ? "text-primary" : "text-foreground/75 hover:text-foreground",
                     )}
                     data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
                   >
-                    <Icon className="w-4 h-4" />
-                    <span className="hidden md:inline">{item.label}</span>
-                  </Button>
-                </Link>
-              );
-            })}
-            
+                    <span className="flex items-center gap-2">
+                      <Icon className="w-4 h-4" />
+                      <span className="hidden md:inline">{item.label}</span>
+                      {isActive && <span className="sr-only">(current page)</span>}
+                    </span>
+                  </Link>
+                );
+              })}
+            </AnimatedBackground>
+
             {isAuthenticated && (
               <Button
                 variant="ghost"

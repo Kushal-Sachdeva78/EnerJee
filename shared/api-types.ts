@@ -64,3 +64,93 @@ export interface OptimizationConfig {
   energyFocus: string[];
   costWeight: number;
 }
+
+// ---- Planner (v2) ---------------------------------------------------------------------------
+
+export interface PlanCapacity {
+  newSolarMW: number;
+  newWindMW: number;
+  batteryMWh: number;
+  batteryMW: number;
+}
+
+export interface PlanMetrics {
+  costPerMWh: number;
+  totalCostCrorePerYear: number;
+  emissionsTonnesPerYear: number;
+  renewableSharePct: number;
+  reliabilityPct: number;
+  curtailmentPct: number;
+  gridImportGWh: number;
+  peakGridImportMW: number;
+  batteryCyclesPerYear: number;
+}
+
+export interface DispatchRow {
+  time: string;
+  week: number;
+  demand: number;
+  solar: number;
+  wind: number;
+  hydro: number;
+  grid: number;
+  batteryDischarge: number;
+  batteryCharge: number;
+  soc: number;
+  backup: number;
+  curtailed: number;
+  marginalValue: number;
+}
+
+export interface PlanRegion {
+  name: string;
+  state: string;
+  lat: number;
+  lon: number;
+  peakDemandMW: number;
+  gridImportLimitMW: number;
+  existing: { solarMW: number; windMW: number; hydroMW: number };
+  note: string;
+}
+
+export interface PlanResponse {
+  id: string;
+  region: PlanRegion;
+  weeks: { id: string; label: string }[];
+  plan: { optimized: PlanCapacity; baseline: PlanCapacity };
+  metrics: { optimized: PlanMetrics; baseline: PlanMetrics };
+  results: OptimizationResults;
+  dispatch: { optimized: DispatchRow[]; baseline: DispatchRow[] };
+  energyMixData: EnergyMixData[];
+  priceData: PriceData[];
+  emissionData: EmissionData[];
+  solver: {
+    name: string;
+    status: string;
+    variables: number;
+    constraints: number;
+    solveMs: number;
+    impliedCarbonPriceRsPerTonne: number;
+    hoursModelled: number;
+  };
+}
+
+export interface FrontierPoint {
+  costWeight: number;
+  costPerMWh: number;
+  emissionsTonnesPerYear: number;
+  renewableSharePct: number;
+  impliedCarbonPriceRsPerTonne: number;
+  capacity: PlanCapacity;
+}
+
+export interface FrontierResponse {
+  region: string;
+  points: FrontierPoint[];
+}
+
+export interface RegionsResponse {
+  regions: PlanRegion[];
+  carbonPrice: { costWeight: number; rsPerTonne: number }[];
+  mentorOnline: boolean;
+}
