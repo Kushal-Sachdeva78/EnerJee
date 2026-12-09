@@ -1,10 +1,64 @@
 import OpenAI from "openai";
 
-// This is using Replit's AI Integrations service, which provides OpenAI-compatible API access without requiring your own OpenAI API key.
-const openai = new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY
-});
+// The mentor calls any OpenAI-compatible endpoint. On Replit this was the AI Integrations
+// service; elsewhere set AI_INTEGRATIONS_OPENAI_API_KEY (or OPENAI_API_KEY) and, optionally,
+// a base URL and model. With no key the server still runs and the mentor answers in
+// offline mode from the numbers of the current optimisation (see offlineMentorResponse).
+const apiKey = process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY;
+const baseURL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL || process.env.OPENAI_BASE_URL;
+const model = process.env.OPENAI_MODEL || "gpt-4o";
+
+let client: OpenAI | null = null;
+function getClient(): OpenAI | null {
+  if (!apiKey) return null;
+  if (!client) client = new OpenAI({ apiKey, baseURL });
+  return client;
+}
+
+export function isMentorOnline(): boolean {
+  return Boolean(apiKey);
+}
+
+type MentorContext = {
+  region?: string;
+  optimizedCost?: number;
+  baselineCost?: number;
+  optimizedEmissions?: number;
+  baselineEmissions?: number;
+  renewableShare?: number;
+};
+
+// A rule-based reply built only from the optimisation numbers it is given.
+export function offlineMentorResponse(context?: MentorContext): string {
+  const lines: string[] = [
+    "Offline mode: no AI key is configured on this server, so this summary is built directly from your latest optimisation.",
+  ];
+  if (!context || context.optimizedCost === undefined || context.baselineCost === undefined) {
+    lines.push("Run an optimisation on the Forecasting page first, then ask again and I'll walk through the cost, emissions and renewable share it found.");
+    return lines.join("\n\n");
+  }
+  const region = context.region ?? "this region";
+  const costDelta = context.baselineCost - context.optimizedCost;
+  const costPct = context.baselineCost > 0 ? (costDelta / context.baselineCost) * 100 : 0;
+  lines.push(
+    costDelta >= 0
+      ? `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh against ₹${context.baselineCost.toFixed(0)}/MWh for the greedy baseline, ${costPct.toFixed(1)}% cheaper.`
+      : `For ${region}, the optimised plan costs ₹${context.optimizedCost.toFixed(0)}/MWh, ${Math.abs(costPct).toFixed(1)}% more than the greedy baseline (₹${context.baselineCost.toFixed(0)}/MWh), because your priority slider favours emissions over cost.`,
+  );
+  if (context.optimizedEmissions !== undefined && context.baselineEmissions !== undefined) {
+    const saved = context.baselineEmissions - context.optimizedEmissions;
+    lines.push(
+      saved >= 0
+        ? `It emits ${(saved / 1000).toFixed(1)} t CO₂ less than the baseline over the forecast window.`
+        : `It emits ${(Math.abs(saved) / 1000).toFixed(1)} t CO₂ more than the baseline over the forecast window.`,
+    );
+  }
+  if (context.renewableShare !== undefined) {
+    lines.push(`Renewables cover ${context.renewableShare.toFixed(1)}% of demand; the rest comes from the grid at ₹4,500/MWh and 950 kg CO₂/MWh, so every extra point of renewable share lowers both.`);
+  }
+  lines.push("Try moving the cost–emissions slider or changing the energy focus, then run it again to see how the trade-off shifts.");
+  return lines.join("\n\n");
+}
 
 export interface ChatMessage {
   role: "user" | "assistant" | "system";
@@ -75,9 +129,14 @@ Renewable Share: ${context.renewableShare?.toFixed(1) || "N/A"}%`;
 
   messages.push({ role: "user", content: userMessage });
 
+  const openai = getClient();
+  if (!openai) {
+    return offlineMentorResponse(context);
+  }
+
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model,
       messages: messages,
       max_tokens: 500,
     });

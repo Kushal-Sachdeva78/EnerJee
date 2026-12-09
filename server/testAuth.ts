@@ -1,7 +1,11 @@
 import type { Express, RequestHandler } from "express";
+import crypto from "node:crypto";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
+import createMemoryStore from "memorystore";
 import { storage } from "./storage";
+
+const isProduction = process.env.NODE_ENV === "production";
 
 // Demo credentials - ONLY FOR DEMO/TESTING PURPOSES
 const DEMO_USERNAME = "demo1234";
@@ -17,22 +21,42 @@ const DEMO_USER = {
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
-  const pgStore = connectPg(session);
-  const sessionStore = new pgStore({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
-    ttl: sessionTtl,
-    tableName: "sessions",
-  });
-  
+
+  // With a Postgres server, sessions live in its "sessions" table. With the embedded
+  // database (no DATABASE_URL) they are kept in memory and reset when the server restarts.
+  let sessionStore: session.Store;
+  if (process.env.DATABASE_URL) {
+    const PgStore = connectPg(session);
+    sessionStore = new PgStore({
+      conString: process.env.DATABASE_URL,
+      createTableIfMissing: false,
+      ttl: sessionTtl / 1000, // connect-pg-simple takes seconds
+      tableName: "sessions",
+    });
+  } else {
+    const MemoryStore = createMemoryStore(session);
+    sessionStore = new MemoryStore({ checkPeriod: 24 * 60 * 60 * 1000 });
+  }
+
+  let secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    if (isProduction) {
+      throw new Error("SESSION_SECRET must be set in production (see .env.example).");
+    }
+    secret = crypto.randomBytes(32).toString("hex");
+    console.warn("[auth] SESSION_SECRET is not set; using a random secret for this run.");
+  }
+
   return session({
-    secret: process.env.SESSION_SECRET!,
+    secret,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      // Browsers drop Secure cookies on plain http://localhost, so only require HTTPS in production.
+      secure: isProduction,
+      sameSite: "lax",
       maxAge: sessionTtl,
     },
   });
