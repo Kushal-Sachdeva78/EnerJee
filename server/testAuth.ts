@@ -19,6 +19,19 @@ const DEMO_USER = {
   profileImageUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=demo",
 };
 
+type DemoUser = typeof DEMO_USER;
+
+// The signed-in user lives in the session and, after isAuthenticated, on the request.
+declare module "express-session" {
+  interface SessionData { user?: DemoUser }
+}
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request { user?: DemoUser }
+  }
+}
+
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
 
@@ -86,7 +99,7 @@ export async function setupAuth(app: Express) {
       });
 
       // Store user in session
-      (req.session as any).user = DEMO_USER;
+      req.session.user = DEMO_USER;
       
       res.json({ success: true, user: DEMO_USER });
     } catch (error) {
@@ -97,7 +110,7 @@ export async function setupAuth(app: Express) {
 
   // Get current user
   app.get("/api/auth/user", async (req, res) => {
-    const sessionUser = (req.session as any).user;
+    const sessionUser = req.session.user;
     
     if (!sessionUser) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -125,13 +138,13 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
-  const sessionUser = (req.session as any).user;
+  const sessionUser = req.session.user;
 
   if (!sessionUser) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
   // Attach user to request for downstream handlers
-  (req as any).user = sessionUser;
+  req.user = sessionUser;
   next();
 };
