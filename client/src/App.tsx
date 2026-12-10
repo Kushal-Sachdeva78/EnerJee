@@ -1,52 +1,47 @@
-import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
+import { lazy, Suspense } from "react";
+import { Router, Switch, Route } from "wouter";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useAuth } from "@/hooks/useAuth";
 import AppNav from "@/components/AppNav";
-import LoginPage from "@/pages/login";
+import SiteFooter from "@/components/SiteFooter";
 import HomePage from "@/pages/home";
-import DashboardPage from "@/pages/dashboard";
-import SmartCityPage from "@/pages/smart-city";
-import AIMentorPage from "@/pages/ai-mentor";
-import ContactPage from "@/pages/contact";
-import NotFound from "@/pages/not-found";
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={LoginPage} />
-      <Route path="/home" component={HomePage} />
-      <Route path="/forecasting" component={DashboardPage} />
-      <Route path="/smart-city" component={SmartCityPage} />
-      <Route path="/ai-mentor" component={AIMentorPage} />
-      <Route path="/contact" component={ContactPage} />
-      <Route component={NotFound} />
-    </Switch>
-  );
+// Pages load on demand so the first screen ships only what it shows.
+const PlannerPage = lazy(() => import("@/pages/planner"));
+const MethodsPage = lazy(() => import("@/pages/methods"));
+const SmartCityPage = lazy(() => import("@/pages/smart-city"));
+const MentorPage = lazy(() => import("@/pages/ai-mentor"));
+const NotFound = lazy(() => import("@/pages/not-found"));
+
+// On GitHub Pages the app lives under /EnerJee/; locally it is at the root.
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function PageFallback() {
+  return <div className="min-h-[60vh]" aria-busy="true" />;
 }
 
-function AppContent() {
-  const { isAuthenticated } = useAuth();
-
-  return (
-    <>
-      <AppNav isAuthenticated={isAuthenticated} />
-      <Router />
-    </>
-  );
-}
-
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <Router base={base}>
+          <AppNav />
+          <Suspense fallback={<PageFallback />}>
+            <Switch>
+              <Route path="/" component={HomePage} />
+              <Route path="/planner" component={PlannerPage} />
+              <Route path="/methods" component={MethodsPage} />
+              <Route path="/smart-city" component={SmartCityPage} />
+              <Route path="/enerjeept" component={MentorPage} />
+              <Route component={NotFound} />
+            </Switch>
+          </Suspense>
+          <SiteFooter />
+        </Router>
         <Toaster />
-        <AppContent />
       </TooltipProvider>
     </QueryClientProvider>
   );
 }
-
-export default App;

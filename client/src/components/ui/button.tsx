@@ -4,32 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+// Pill buttons: fully rounded, one height per row, colour on hover and a slight press.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0" +
-  " hover-elevate active-elevate-2",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium select-none " +
+    "transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.97] " +
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
+    "disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground border border-primary-border",
-        destructive:
-          "bg-destructive text-destructive-foreground border border-destructive-border",
-        outline:
-          // Shows the background color of whatever card / sidebar / accent background it is inside of.
-          // Inherits the current text color.
-          " border border-(--button-outline)  shadow-2xs active:shadow-none ",
-        secondary: "border bg-secondary text-secondary-foreground border border-secondary-border ",
-        // Add a transparent border so that when someone toggles a border on later, it doesn't shift layout/size.
-        ghost: "border border-transparent",
+        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
+        outline: "border border-hairline-strong bg-[rgb(255_255_255/0.04)] text-foreground backdrop-blur hover:bg-[rgb(255_255_255/0.1)]",
+        secondary: "bg-[rgb(255_255_255/0.08)] text-foreground backdrop-blur hover:bg-[rgb(255_255_255/0.14)]",
+        ghost: "text-foreground hover:bg-[rgb(255_255_255/0.08)]",
+        link: "text-primary underline-offset-4 hover:underline px-0",
       },
-      // Heights are set as "min" heights, because sometimes Ai will place large amount of content
-      // inside buttons. With a min-height they will look appropriate with small amounts of content,
-      // but will expand to fit large amounts of content.
       size: {
-        default: "min-h-9 px-4 py-2",
-        sm: "min-h-8 rounded-md px-3 text-xs",
-        lg: "min-h-10 rounded-md px-8",
-        icon: "h-9 w-9",
+        default: "h-10 px-5",
+        sm: "h-8 px-3.5 text-[13px]",
+        lg: "h-12 px-6 text-[15px]",
+        icon: "h-10 w-10",
       },
     },
     defaultVariants: {

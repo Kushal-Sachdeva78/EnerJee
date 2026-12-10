@@ -1,16 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>EnerJee - Regional Energy Planner</title>
-    <meta name="description" content="Plan the solar, wind and storage an Indian region should build, and how to run them hour by hour, from a year of NASA weather and a linear program." />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+    <link rel="alternate icon" href="./favicon.ico" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="preload" as="image" href="./hero/map-india.webp" fetchpriority="high" />
+    <title>EnerJee: plan a region's solar, wind and storage</title>
+    <meta name="description" content="Plan the solar, wind and battery storage an Indian region should build, and how to run them hour by hour, from a year of NASA weather and a linear program solved in your browser." />
+    <meta name="theme-color" content="#0b0c0e" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="EnerJee: plan a region's solar, wind and storage" />
+    <meta property="og:description" content="A linear program on NASA weather and India's hourly demand, solved in your browser, for thirteen regions of India." />
+    <meta property="og:image" content="https://kushal-sachdeva78.github.io/EnerJee/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
+  <body style="background:#0b0c0e">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

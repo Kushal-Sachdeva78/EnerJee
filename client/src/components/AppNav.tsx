@@ -1,104 +1,93 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Zap, Home, BarChart3, Building2, Brain, Mail, LogOut } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 
-interface AppNavProps {
-  isAuthenticated: boolean;
-}
-
-const NAV_ITEMS = [
-  { path: "/home", label: "Home", icon: Home, requiresAuth: true },
-  { path: "/forecasting", label: "Planner", icon: BarChart3, requiresAuth: true },
-  { path: "/smart-city", label: "Smart City", icon: Building2, requiresAuth: true },
-  { path: "/ai-mentor", label: "EnerJeePT", icon: Brain, requiresAuth: true },
-  { path: "/contact", label: "Contact", icon: Mail, requiresAuth: false },
+const LINKS = [
+  { path: "/planner", label: "Planner" },
+  { path: "/methods", label: "Methods" },
+  { path: "/smart-city", label: "Smart City" },
+  { path: "/enerjeept", label: "EnerJeePT" },
 ];
 
-export default function AppNav({ isAuthenticated }: AppNavProps) {
-  const [location] = useLocation();
+const GLASS: React.CSSProperties = {
+  background: "rgb(16 18 21 / 0.58)",
+  backdropFilter: "blur(20px) saturate(150%)",
+  WebkitBackdropFilter: "blur(20px) saturate(150%)",
+  borderColor: "rgb(255 255 255 / 0.09)",
+  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 12px 32px -8px rgb(0 0 0 / 0.55)",
+};
 
-  const handleLogout = async () => {
-    try {
-      const response = await fetch("/api/logout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-      
-      if (response.ok) {
-        window.location.href = "/";
-      } else {
-        console.error("Logout failed with status:", response.status);
-        window.location.href = "/";
-      }
-    } catch (error) {
-      console.error("Logout error:", error);
-      window.location.href = "/";
-    }
-  };
+// The site's one frosted-glass surface: a dock floating over the page, so the content keeps the
+// full width and the hero runs to the top edge behind it. On phones the links fold into a menu.
+export default function AppNav() {
+  const [location] = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [location]);
 
   return (
-    <nav className="border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60 sticky top-0 z-50">
-      <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link href={isAuthenticated ? "/home" : "/"}>
-            <div className="flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer px-3 py-2 rounded-md" data-testid="link-logo">
-              <Zap className="w-6 h-6 text-primary" />
-              <span className="text-xl text-primary italic font-bold" style={{ fontFamily: "'Times New Roman MT Condensed', 'Times New Roman', serif" }}>
-                EnerJee
-              </span>
-            </div>
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-3">
+      <nav aria-label="Main" className="pointer-events-auto w-full max-w-max rounded-xl border" style={GLASS}>
+        <div className="flex h-12 items-center gap-1 pl-4 pr-1.5">
+          <Link href="/" className="mr-3 shrink-0 text-[17px] font-semibold leading-none tracking-[-0.02em] text-foreground">
+            EnerJee
           </Link>
-
-          {/* Navigation Links: a pill glides under whichever link the pointer is on */}
-          <div className="flex items-center gap-1">
-            <AnimatedBackground
-              className="rounded-md bg-accent"
-              transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}
-              enableHover
-            >
-              {NAV_ITEMS.filter((item) => !item.requiresAuth || isAuthenticated).map((item) => {
-                const isActive = location === item.path;
-                const Icon = item.icon;
+          <div className="hidden items-center sm:flex">
+            <AnimatedBackground className="rounded-lg bg-[rgb(255_255_255/0.07)]" transition={{ type: "tween", ease: [0.32, 0.72, 0, 1], duration: 0.2 }} enableHover>
+              {LINKS.map((l) => {
+                const active = location === l.path;
                 return (
                   <Link
-                    key={item.path}
-                    href={item.path}
-                    data-id={item.path}
-                    aria-current={isActive ? "page" : undefined}
+                    key={l.path}
+                    href={l.path}
+                    data-id={l.path}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
-                      "h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors",
-                      isActive ? "text-primary" : "text-foreground/75 hover:text-foreground",
+                      "relative h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors",
+                      active ? "text-foreground" : "text-text-secondary hover:text-foreground",
                     )}
-                    data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
                   >
-                    <span className="flex items-center gap-2">
-                      <Icon className="w-4 h-4" />
-                      <span className="hidden md:inline">{item.label}</span>
-                      {isActive && <span className="sr-only">(current page)</span>}
-                    </span>
+                    {l.label}
+                    {active && <span className="absolute inset-x-3 bottom-1 block h-[2px] rounded-full bg-primary" aria-hidden />}
                   </Link>
                 );
               })}
             </AnimatedBackground>
-
-            {isAuthenticated && (
-              <Button
-                variant="ghost"
-                onClick={handleLogout}
-                className="gap-2"
-                data-testid="button-logout"
-              >
-                <LogOut className="w-4 h-4" />
-                <span className="hidden md:inline">Logout</span>
-              </Button>
-            )}
+            <a href="https://github.com/Kushal-Sachdeva78/EnerJee" target="_blank" rel="noreferrer"
+              className="ml-1 inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-sm text-text-secondary transition-colors hover:text-foreground">
+              GitHub ↗
+            </a>
           </div>
+          <button
+            type="button"
+            className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground sm:hidden"
+            aria-expanded={open}
+            aria-controls="dock-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+          </button>
         </div>
-      </div>
-    </nav>
+        {open && (
+          <ul id="dock-menu" className="border-t border-hairline px-2 py-2 sm:hidden">
+            {LINKS.map((l) => (
+              <li key={l.path}>
+                <Link href={l.path} aria-current={location === l.path ? "page" : undefined}
+                  className={cn("flex h-11 items-center rounded-lg px-3 text-[16px]", location === l.path ? "font-medium" : "text-text-secondary")}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <a href="https://github.com/Kushal-Sachdeva78/EnerJee" target="_blank" rel="noreferrer" className="flex h-11 items-center rounded-lg px-3 text-[16px] text-text-secondary">
+                GitHub ↗
+              </a>
+            </li>
+          </ul>
+        )}
+      </nav>
+    </header>
   );
 }
