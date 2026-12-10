@@ -70,6 +70,8 @@ function setHandlers(map: MlMap, on: boolean) {
   for (const h of hs) { if (!h) continue; if (on) h.enable(); else h.disable(); }
   const ctrl = map.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-group");
   if (ctrl) ctrl.style.display = on ? "" : "none";
+  // MapLibre shows a grab cursor on any map created interactive; with the handlers off, nothing drags.
+  map.getCanvasContainer().style.cursor = on ? "" : "default";
 }
 
 function setActive(el: HTMLElement, active: boolean) {
