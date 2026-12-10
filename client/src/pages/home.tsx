@@ -191,7 +191,9 @@ export default function HomePage() {
         }}
       />
 
-      <div className="relative z-10">
+      {/* With a mouse, clicks pass through to the map so its markers answer; the panels and the sections below
+          take clicks again. Touch screens keep the overlay, so a swipe anywhere scrolls the page. */}
+      <div className="relative z-10 [@media(pointer:fine)]:pointer-events-none">
         {/* Hero and region tour: the map stays put while the page scrolls past the places */}
         <section ref={tourRef} className="relative" style={{ height: `${stops * STOP_SVH + 15}svh` }} aria-label="The places EnerJee plans">
           <div className="pointer-events-none sticky top-0 h-[100svh] min-h-[600px] overflow-hidden">
@@ -258,7 +260,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <div id="plan">
+        <div id="plan" className="pointer-events-auto">
           {/* Choose whose plan the story follows */}
           <section className="mx-auto max-w-[1440px] px-4 pt-24 sm:px-8 lg:px-10" aria-labelledby="follow-title">
             <div className="glass flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
@@ -287,7 +289,7 @@ export default function HomePage() {
             </Suspense>
           )}
         </div>
-        <div ref={exploreRef}>
+        <div ref={exploreRef} className="pointer-events-auto">
           {story && data && (
             <Suspense fallback={<div className="h-[100svh]" />}>
               <Explore story={story} site={data} />
