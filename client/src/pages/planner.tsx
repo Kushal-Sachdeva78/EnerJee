@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Box, Download, FileCode2, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,21 +10,35 @@ import { solvePlan, solveFrontier, solveSensitivity, type FrontierResult, type S
 import { rememberPlan } from "@/lib/plan-store";
 import { useSiteData } from "@/lib/site-data";
 import { fmt } from "@/lib/energy";
-import { MapBackdrop } from "@/components/map/MapBackdrop";
+import { MapBackdrop as MapBackdropView } from "@/components/map/MapBackdrop";
 import type { RegionMapHandle } from "@/components/map/RegionMap";
 import { REGION_VIEWS, type CameraView } from "@/components/map/map-style";
-import { YearStrip } from "@/components/home/YearStrip";
+import { YearStrip as YearStripView } from "@/components/home/YearStrip";
 import Controls from "@/components/planner/Controls";
-import StatRow, { StatRowSkeleton } from "@/components/planner/StatRow";
-import DispatchFigure from "@/components/planner/DispatchFigure";
-import BuildTable from "@/components/planner/BuildTable";
-import FrontierFigure from "@/components/planner/FrontierFigure";
-import SensitivityTable from "@/components/planner/SensitivityTable";
-import MarginalHeatmap from "@/components/planner/MarginalHeatmap";
-import MetricsTable from "@/components/planner/MetricsTable";
-import PlanChecks from "@/components/planner/PlanChecks";
-import ImportDuration from "@/components/planner/ImportDuration";
-import RegionData from "@/components/planner/RegionData";
+import StatRowView, { StatRowSkeleton } from "@/components/planner/StatRow";
+import DispatchFigureView from "@/components/planner/DispatchFigure";
+import BuildTableView from "@/components/planner/BuildTable";
+import FrontierFigureView from "@/components/planner/FrontierFigure";
+import SensitivityTableView from "@/components/planner/SensitivityTable";
+import MarginalHeatmapView from "@/components/planner/MarginalHeatmap";
+import MetricsTableView from "@/components/planner/MetricsTable";
+import PlanChecksView from "@/components/planner/PlanChecks";
+import ImportDurationView from "@/components/planner/ImportDuration";
+import RegionDataView from "@/components/planner/RegionData";
+
+// The slider re-renders this page on every step; each figure re-renders only when its own data changes.
+const MapBackdrop = memo(MapBackdropView);
+const YearStrip = memo(YearStripView);
+const StatRow = memo(StatRowView);
+const DispatchFigure = memo(DispatchFigureView);
+const BuildTable = memo(BuildTableView);
+const FrontierFigure = memo(FrontierFigureView);
+const SensitivityTable = memo(SensitivityTableView);
+const MarginalHeatmap = memo(MarginalHeatmapView);
+const MetricsTable = memo(MetricsTableView);
+const PlanChecks = memo(PlanChecksView);
+const ImportDuration = memo(ImportDurationView);
+const RegionData = memo(RegionDataView);
 
 // three.js and the 3D layer load only when someone asks to see the plan built.
 const BuiltView = lazy(() => import("@/components/planner/BuiltView"));
@@ -68,6 +82,13 @@ function readUrl(): { region: string; weight: number; allowed: Allowed } {
   const allowed = build ? { solar: build.includes("s"), wind: build.includes("w"), storage: build.includes("b") } : { solar: true, wind: true, storage: true };
   if (!allowed.solar && !allowed.wind && !allowed.storage) allowed.solar = true;
   return { region, weight: Number.isFinite(w) && p.has("w") ? Math.min(1, Math.max(0, w)) : 0.5, allowed };
+}
+
+/** Keeps the region clear of the panels: right of the controls and below the header on wide screens. */
+function mapPadding(w: number, h: number) {
+  return w >= 1024
+    ? { top: 380, bottom: Math.max(40, h - 600), left: 360, right: 40 }
+    : { top: Math.round(h * 0.3), bottom: Math.round(h * 0.2), left: 0, right: 0 };
 }
 
 function viewFor(name: string): CameraView {
@@ -148,7 +169,11 @@ export default function PlannerPage() {
   useEffect(() => { setBuilt(false); }, [region]);
   const exitBuilt = () => { setBuilt(false); backdrop.current?.flyTo(viewFor(region), 2200); };
   const markers = useMemo(() => REGIONS.map((r) => ({ id: r.name, lon: r.lon, lat: r.lat, title: r.name })), []);
+  const noMarkers = useMemo(() => [], []);
   const summary = site?.regions.find((r) => r.name === region);
+  const stripLead = useMemo(() => summary && site
+    ? <span className="text-[12.5px] text-foreground">{summary.name}, all of {site.year}</span>
+    : null, [summary, site]);
 
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ }
@@ -160,16 +185,14 @@ export default function PlannerPage() {
         ref={backdrop}
         dimOverride={built ? 0 : undefined}
         view={viewFor(region)}
-        markers={built ? [] : markers}
+        markers={built ? noMarkers : markers}
         activeId={region}
         onMarkerClick={setRegion}
         poster={initial.region === "Kutch" ? `${base}hero/map-kutch.webp` : undefined}
         dimTop={0.12}
         dimScrolled={0.74}
         dimAfterPx={520}
-        padding={(w, h) => (w >= 1024
-          ? { top: 380, bottom: Math.max(40, h - 600), left: 360, right: 40 }
-          : { top: Math.round(h * 0.3), bottom: Math.round(h * 0.2), left: 0, right: 0 })}
+        padding={mapPadding}
       />
 
       {built && plan && (
@@ -232,7 +255,7 @@ export default function PlannerPage() {
 
             {summary && site && (
               <div className="glass px-5 pb-2.5 pt-3">
-                <YearStrip region={summary} year={site.year} lead={<span className="text-[12.5px] text-foreground">{summary.name}, all of {site.year}</span>} />
+                <YearStrip region={summary} year={site.year} lead={stripLead} />
               </div>
             )}
 
