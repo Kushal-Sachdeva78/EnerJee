@@ -87,15 +87,38 @@ export async function prefetchView(view: CameraView, signal?: AbortSignal) {
 
 const NAME: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name"]];
 
+/** The parts of MapLibre's Marker that withoutOcclusionTest reaches into (version 5). */
+interface MarkerInternals {
+  _updateOpacity?: (force?: boolean) => void;
+  _map?: {
+    transform: { lngLatToCameraDepth(lngLat: unknown, elevation: number): number };
+    terrain?: { getElevationForLngLat(lngLat: unknown, transform: unknown): number } | null;
+  };
+  _lngLat?: unknown;
+  _element?: HTMLElement;
+}
+
 /**
  * MapLibre tests whether the terrain hides each HTML marker by reading the depth buffer back from the GPU
  * (gl.readPixels), for every marker up to ten times a second while the map moves or redraws. Each read
  * stalls the GPU pipeline: with a dozen markers it took about half the main thread during camera moves
- * and Smart City's daylight. Ours stand on open ground and are always drawn, so the test is skipped.
+ * and Smart City's daylight. This replaces it with arithmetic: a marker behind the camera or past the
+ * horizon (depth beyond the far plane), which the projection would otherwise mirror into the sky, is
+ * hidden. With terrainAfterMoves, MapLibre's own terrain test still runs once each time the camera stops,
+ * for labels over terrain the reader can turn (the built view).
  */
-export function withoutOcclusionTest<T extends object>(marker: T): T {
-  const m = marker as unknown as { _updateOpacity?: unknown };
-  if (typeof m._updateOpacity === "function") m._updateOpacity = () => {};
+export function withoutOcclusionTest<T extends object>(marker: T, opts: { terrainAfterMoves?: boolean } = {}): T {
+  const m = marker as unknown as MarkerInternals;
+  const original = m._updateOpacity;
+  if (typeof original !== "function") return marker;
+  m._updateOpacity = (force?: boolean) => {
+    const map = m._map;
+    if (!map || !m._lngLat || !m._element) return;
+    const elevation = map.terrain ? map.terrain.getElevationForLngLat(m._lngLat, map.transform) : 0;
+    const depth = map.transform.lngLatToCameraDepth(m._lngLat, elevation);
+    m._element.style.visibility = depth > 1 ? "hidden" : "";
+    if (opts.terrainAfterMoves && force) original.call(m, true);
+  };
   return marker;
 }
 

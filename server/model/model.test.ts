@@ -64,6 +64,8 @@ function differences(a: unknown, b: unknown, at = "$", out: string[] = []): stri
   if (out.length >= 5) return out;
   if (typeof a === "number" && typeof b === "number") {
     if (Math.abs(a - b) > 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))) out.push(`${at}: ${a} != ${b}`);
+  } else if (Array.isArray(a) !== Array.isArray(b)) {
+    out.push(`${at}: array != object`);
   } else if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) out.push(`${at}: length ${a.length} != ${b.length}`);
     else a.forEach((v, i) => differences(v, b[i], `${at}[${i}]`, out));
