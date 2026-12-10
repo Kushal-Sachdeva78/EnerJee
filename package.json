@@ -12,7 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "lint": "eslint .",
-    "build:pages": "cross-env VITE_STATIC=1 VITE_BASE=/EnerJee/ vite build && node -e \"require('fs').copyFileSync('dist/public/index.html','dist/public/404.html')\""
+    "build:pages": "cross-env VITE_STATIC=1 VITE_BASE=/EnerJee/ vite build && node scripts/pages-routes.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
