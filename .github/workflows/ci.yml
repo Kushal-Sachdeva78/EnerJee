@@ -20,7 +20,11 @@ jobs:
       - run: npm ci
       - name: Type check
         run: npm run check
+      - name: Lint
+        run: npm run lint
       - name: Tests (model constraints, optimality, trade-off curve)
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Static build (the live demo)
+        run: npm run build:pages
