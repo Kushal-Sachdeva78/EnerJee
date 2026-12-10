@@ -46,7 +46,7 @@ export default function BuiltView({ plan, map, onExit }: { plan: PlanResult; map
         const el = document.createElement("div");
         el.className = "pointer-events-none rounded-full border border-[rgba(255,255,255,0.18)] bg-[rgba(11,12,14,0.7)] px-2.5 py-1 text-[11.5px] text-[#f1f2f3] backdrop-blur-sm";
         el.textContent = text;
-        labels.push(withoutOcclusionTest(new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -14] }).setLngLat(offsetLngLat(origin, at[0], at[1]))).addTo(ml));
+        labels.push(withoutOcclusionTest(new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -14] }).setLngLat(offsetLngLat(origin, at[0], at[1])), { terrainAfterMoves: true }).addTo(ml));
       };
       if (built.counts.turbines) label(`Wind farm: ${fmt.int(built.counts.turbines)} turbines`, built.anchors.wind);
       if (built.counts.solarBlocks) label(`Solar park: ${fmt.int(cap.newSolarMW)} MW`, built.anchors.solar);
