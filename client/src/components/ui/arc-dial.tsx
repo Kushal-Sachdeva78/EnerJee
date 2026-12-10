@@ -7,9 +7,12 @@ import { cn } from "@/lib/utils";
  * card. `value` runs 0..1 along the arc; the knob and the coloured arc move with transitions, so
  * the dial swings to each new value.
  */
-export function ArcDial({ value, tone = "amber", label, caption, className, ticks = 36 }: {
+export function ArcDial({ value, tone = "amber", label, caption, className, ticks = 36, ariaLabel }: {
   value: number; tone?: Tone; label: React.ReactNode; caption?: React.ReactNode; className?: string; ticks?: number;
+  /** A spoken name for the dial; without one (and without a text label) the arc is decorative. */
+  ariaLabel?: string;
 }) {
+  const name = ariaLabel ?? (typeof label === "string" ? `${label}${typeof caption === "string" ? `, ${caption}` : ""}` : undefined);
   const id = useId().replace(/:/g, "");
   const v = Math.max(0, Math.min(1, value));
   const R = 100, cx = 120, cy = 118;
@@ -21,7 +24,8 @@ export function ArcDial({ value, tone = "amber", label, caption, className, tick
   const a = "#ffb224", b = "#ffb224", c = "#ffb224";
   return (
     <div className={cn("relative", className)}>
-      <svg viewBox="0 0 240 136" className="block h-auto w-full" role="img" aria-label={typeof label === "string" ? `${label}${typeof caption === "string" ? `, ${caption}` : ""}` : undefined}>
+      {/* The value and caption are text below; the arc only draws them, so it is hidden unless it has a name */}
+      <svg viewBox="0 0 240 136" className="block h-auto w-full" {...(name ? { role: "img", "aria-label": name } : { "aria-hidden": true })}>
         <defs>
           <linearGradient id={`g${id}`} x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor={a} />

@@ -105,12 +105,13 @@ export function LeftPanels({ plan, ctx, week, onWeek, onAsk, solving, className 
   const litReliability = useLit("reliability");
   const F = ctx ? mentorFacts(ctx) : {};
 
+  // Placeholders are the height of the panels they stand for, so nothing moves when the plan arrives.
   if (!plan) {
     return (
       <div className={cn("space-y-3", className)}>
-        <Panel title="The week, hour by hour" note={ctx ? "The hourly figures appear once the plan is solved in this browser." : "Solving the plan in your browser."}><Placeholder h={210} /></Panel>
-        <Panel title="Battery charge, hour by hour"><Placeholder h={120} /></Panel>
-        <Panel title="Grid imports"><Placeholder h={70} /></Panel>
+        <Panel title="The week, hour by hour" note={ctx ? "The hourly figures appear once the plan is solved in this browser." : "Solving the plan in your browser."}><Placeholder h={280} /></Panel>
+        <Panel title="Battery charge, hour by hour"><Placeholder h={153} /></Panel>
+        <Panel title="Grid imports"><Placeholder h={131} /></Panel>
       </div>
     );
   }
@@ -209,8 +210,8 @@ export function RightPanels({ ctx, onAsk, solving, className }: { ctx: MentorCon
   if (!ctx || typeof ctx.optimizedCost !== "number") {
     return (
       <div className={cn("space-y-3", className)}>
-        <Panel title="Renewable share"><Placeholder h={150} /></Panel>
-        <Panel title="Against the rule of thumb"><Placeholder h={330} /></Panel>
+        <Panel title="Renewable share"><Placeholder h={152} /></Panel>
+        <Panel title="Against the rule of thumb"><Placeholder h={486} /></Panel>
       </div>
     );
   }
