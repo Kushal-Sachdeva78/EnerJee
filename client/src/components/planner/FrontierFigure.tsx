@@ -1,4 +1,4 @@
-import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Symbols, Tooltip, XAxis, YAxis } from "recharts";
 import type { PlanMetrics } from "@shared/model/planner";
 import type { FrontierResult } from "@/lib/solver";
 import { CHART, PLAN_COLORS, fmt } from "@/lib/energy";
@@ -12,6 +12,18 @@ interface Props {
 }
 
 interface Point { emissions: number; cost: number; label: string; carbon?: number }
+
+/** A plotted point with its name as an SVG title: recharts marks each point role="img", which needs a text alternative. */
+function titled(title: string, type: "circle" | "diamond") {
+  return function TitledPoint(p: { cx?: number; cy?: number; size?: number; fill?: string }) {
+    return (
+      <>
+        <title>{title}</title>
+        <Symbols cx={p.cx} cy={p.cy} size={p.size ?? 64} type={type} fill={p.fill} />
+      </>
+    );
+  };
+}
 
 function FrontierTooltip({ active, payload }: { active?: boolean; payload?: { payload: Point }[] }) {
   if (!active || !payload?.length) return null;
@@ -65,8 +77,8 @@ export default function FrontierFigure({ frontier, current, baseline, carbonPric
             <Tooltip content={<FrontierTooltip />} cursor={false} />
             <Line data={curve} dataKey="cost" type="monotone" stroke={PLAN_COLORS.optimized} strokeWidth={2}
               dot={{ r: 3, fill: PLAN_COLORS.optimized, stroke: "#141619", strokeWidth: 1.5 }} isAnimationActive={false} />
-            <Scatter data={rule} dataKey="cost" fill={PLAN_COLORS.baseline} isAnimationActive={false} />
-            <Scatter data={here} dataKey="cost" fill={CHART.ink} shape="diamond" isAnimationActive={false} />
+            <Scatter data={rule} dataKey="cost" fill={PLAN_COLORS.baseline} shape={titled("Rule of thumb", "circle")} isAnimationActive={false} />
+            <Scatter data={here} dataKey="cost" fill={CHART.ink} shape={titled("This plan", "diamond")} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>

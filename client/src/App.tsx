@@ -36,8 +36,9 @@ function ScrollToTop() {
   return null;
 }
 
+/** Taller than the screen while a page's code loads, so the footer does not show and then jump away. */
 function PageFallback() {
-  return <div className="min-h-[60vh]" aria-busy="true" />;
+  return <div className="min-h-[110svh]" aria-busy="true" />;
 }
 
 export default function App() {
