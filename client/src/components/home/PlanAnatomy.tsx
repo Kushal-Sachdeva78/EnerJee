@@ -171,8 +171,8 @@ export function PlanAnatomy({ story }: { story: StoryData }) {
               <span className="text-[14px]">Hour by hour, {weekRange} <span className="text-muted-foreground">(MW)</span></span>
               <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-muted-foreground">
                 {legend.map((l) => (
-                  <span key={l.key} className="inline-flex items-center gap-1.5 transition-opacity duration-200" style={{ opacity: step >= l.step ? 1 : 0.35 }}>
-                    <span className="h-2 w-2 rounded-[2px]" style={{ background: l.color, opacity: l.key === "charge" ? 0.45 : 1 }} />{l.label}
+                  <span key={l.key} className="inline-flex items-center gap-1.5 transition-colors duration-200" style={{ color: step >= l.step ? undefined : "#7f858b" }}>
+                    <span className="h-2 w-2 rounded-[2px] transition-opacity duration-200" style={{ background: l.color, opacity: (l.key === "charge" ? 0.45 : 1) * (step >= l.step ? 1 : 0.3) }} />{l.label}
                   </span>
                 ))}
                 <span className="inline-flex items-center gap-1.5"><span className="h-[2px] w-3 bg-foreground" />Demand</span>

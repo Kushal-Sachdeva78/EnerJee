@@ -103,7 +103,7 @@ export default function Controls({ region, onRegion, allowed, onAllowed, weight,
 
       <p className="text-[13px] leading-5 text-muted-foreground">
         Hourly weather{year ? ` for ${year}` : ""} from NASA POWER; demand shaped like India's hourly demand from the CSEP Electricity &amp; Carbon Tracker. Costs and limits are planning assumptions;{" "}
-        <Link href="/methods" className="text-primary underline-offset-4 hover:underline">see the methods</Link>.
+        <Link href="/methods" className="text-primary underline decoration-[rgb(255_178_36/0.5)] underline-offset-4 hover:decoration-current">see the methods</Link>.
       </p>
     </div>
   );

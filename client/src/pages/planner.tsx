@@ -253,7 +253,8 @@ export default function PlannerPage() {
             {/* A window onto the region's terrain, with the weather point marked */}
             <div className="hidden h-[18vh] min-h-[120px] lg:block" aria-hidden />
 
-            {summary && site && (
+            {/* Shown with the plan, so nothing already on screen moves when either arrives */}
+            {plan && summary && site && (
               <div className="glass px-5 pb-2.5 pt-3">
                 <YearStrip region={summary} year={site.year} lead={stripLead} />
               </div>
@@ -286,7 +287,7 @@ export default function PlannerPage() {
                 </div>
               </>
             ) : !error ? (
-              <div className="glass-strong h-[420px]" aria-hidden />
+              <div className="glass-strong h-[110svh] min-h-[420px]" aria-hidden />
             ) : null}
           </div>
         </div>

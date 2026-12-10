@@ -50,7 +50,7 @@ function markerElement(m: MapMarker, onClick?: (id: string) => void) {
   const el = document.createElement("button");
   el.type = "button";
   el.className = "group relative block h-0 w-0 cursor-pointer outline-none";
-  el.setAttribute("aria-label", `${m.title}${m.subtitle ? `, ${m.subtitle}` : ""}`);
+  el.setAttribute("aria-label", [m.title, ...(m.badges ?? []).map((b) => b.text), m.subtitle].filter(Boolean).join(", "));
   el.innerHTML = `
     <span data-pin class="pointer-events-none absolute bottom-0 left-0 block w-px -translate-x-1/2 bg-[linear-gradient(to_top,rgba(255,178,36,0.9),rgba(255,178,36,0))] transition-[height] duration-500" style="height:0px"></span>
     <span data-dot class="absolute left-0 top-0 block h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#0b0c0e] bg-[#ffb224] shadow-[0_0_0_1px_rgba(255,178,36,0.55)] transition-transform duration-300 group-hover:scale-125"></span>
