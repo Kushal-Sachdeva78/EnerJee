@@ -63,7 +63,7 @@ export default function MentorPage() {
           // Held still: large glass panels cover most of it, and a turning map would make every frame
           // re-blur them all. It still flies to each new region.
           orbit={false}
-          poster={firstRegion.current === "Kutch" ? `${base}hero/map-kutch.webp` : undefined}
+          poster={REGIONS.some((r) => r.name === firstRegion.current) ? `${base}hero/map-${firstRegion.current.toLowerCase()}.webp` : undefined}
           dimTop={0.28}
           dimScrolled={0.66}
           dimAfterPx={600}

@@ -125,6 +125,7 @@ export default function SmartCityPage() {
         activeId={region.name}
         onMarkerClick={changeRegion}
         onReady={applySun}
+        poster={initial.region === defaultRegion().name ? `${import.meta.env.BASE_URL}hero/city-${initial.region.toLowerCase()}.webp` : undefined}
         dimTop={0.06}
         dimScrolled={0.8}
         dimAfterPx={760}

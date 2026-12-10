@@ -188,7 +188,7 @@ export default function PlannerPage() {
         markers={built ? noMarkers : markers}
         activeId={region}
         onMarkerClick={setRegion}
-        poster={initial.region === "Kutch" ? `${base}hero/map-kutch.webp` : undefined}
+        poster={`${base}hero/map-${initial.region.toLowerCase()}.webp`}
         dimTop={0.12}
         dimScrolled={0.74}
         dimAfterPx={520}
