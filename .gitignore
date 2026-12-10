@@ -11,3 +11,7 @@ vite.config.ts.*
 !.env.example
 # Embedded database (created when DATABASE_URL is not set)
 .data
+# Downloaded data that is not published: the 2021-2024 weather behind the trend, and the raw
+# national demand files (rebuild with scripts/fetch-nasa-power.ts and scripts/fetch-demand.mjs)
+data/weather/cache/
+data/demand/cache/

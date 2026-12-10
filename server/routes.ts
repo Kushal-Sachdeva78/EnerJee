@@ -5,8 +5,11 @@ import { setupAuth, isAuthenticated } from "./testAuth";
 import { runPlan, runFrontier } from "./model/planner";
 import { REGIONS } from "@shared/model/regions";
 import { impliedCarbonPrice } from "@shared/model/lp";
-import { getEnergyMentorResponse, isMentorOnline } from "./openai";
+import { getEnergyMentorResponse, isMentorOnline, demoReply } from "./openai";
 import { z } from "zod";
+
+/** Errors the model code throws for bad requests carry an HTTP status. */
+type HttpError = { status?: number; message?: string };
 
 const optimizationConfigSchema = z.object({
   region: z.string(),
@@ -30,25 +33,89 @@ function allowedFrom(energyFocus: string[]) {
 // The trade-off curve takes several solves; keep the last few in memory.
 const frontierCache = new Map<string, Awaited<ReturnType<typeof runFrontier>>>();
 
+// EnerJeePT's request: a question and the figures of the plan on screen (shared/mentor.ts,
+// MentorContext). Everything is bounded, and the only free text that reaches a language model is the
+// question itself: the region must be one the model has, and week labels must look like week labels.
+const figure = z.number().finite();
+const costBreakdownSchema = z.object({ solar: figure, wind: figure, battery: figure, grid: figure, hydro: figure, backup: figure });
 const chatMessageSchema = z.object({
-  message: z.string(),
+  message: z.string().trim().min(1).max(500),
   context: z.object({
-    region: z.string().optional(),
-    optimizedCost: z.number().optional(),
-    baselineCost: z.number().optional(),
-    optimizedEmissions: z.number().optional(),
-    baselineEmissions: z.number().optional(),
-    renewableShare: z.number().optional(),
-    baselineRenewableShare: z.number().optional(),
-    reliability: z.number().optional(),
-    newSolarMW: z.number().optional(),
-    newWindMW: z.number().optional(),
-    batteryMWh: z.number().optional(),
-    batteryMW: z.number().optional(),
-    curtailment: z.number().optional(),
-    carbonPriceRsPerTonne: z.number().optional(),
+    // An unknown region or odd week labels are dropped, not refused: the answer then quotes less.
+    region: z.string().max(60).refine((r) => REGIONS.some((x) => x.name === r)).optional().catch(undefined),
+    optimizedCost: figure.optional(),
+    baselineCost: figure.optional(),
+    optimizedEmissions: figure.optional(),
+    baselineEmissions: figure.optional(),
+    renewableShare: figure.optional(),
+    baselineRenewableShare: figure.optional(),
+    reliability: figure.optional(),
+    newSolarMW: figure.optional(),
+    newWindMW: figure.optional(),
+    batteryMWh: figure.optional(),
+    batteryMW: figure.optional(),
+    curtailment: figure.optional(),
+    carbonPriceRsPerTonne: figure.optional(),
+    year: z.number().int().min(1900).max(2100).optional(),
+    costWeight: z.number().min(0).max(1).optional(),
+    allowed: z.object({ solar: z.boolean(), wind: z.boolean(), storage: z.boolean() }).optional(),
+    peakDemandMW: figure.optional(),
+    demandGWh: figure.optional(),
+    gridImportLimitMW: figure.optional(),
+    existing: z.object({ solarMW: figure, windMW: figure, hydroMW: figure }).optional(),
+    maxNew: z.object({ solarMW: figure, windMW: figure, batteryMWh: figure }).optional(),
+    baselineSolarMW: figure.optional(),
+    baselineWindMW: figure.optional(),
+    baselineReliability: figure.optional(),
+    baselineCurtailment: figure.optional(),
+    costBreakdown: costBreakdownSchema.optional(),
+    baselineCostBreakdown: costBreakdownSchema.optional(),
+    gridImportGWh: figure.optional(),
+    baselineGridImportGWh: figure.optional(),
+    peakGridImportMW: figure.optional(),
+    hoursAtImportLimit: figure.optional(),
+    gridEveningSharePct: figure.optional(),
+    batteryCyclesPerYear: figure.optional(),
+    batteryChargeSunPct: figure.optional(),
+    batteryDischargeDarkPct: figure.optional(),
+    batteryPeakDischargeHour: z.number().int().min(0).max(23).optional(),
+    batteryShareOfDemandPct: figure.optional(),
+    solarCFPct: figure.optional(),
+    windCFPct: figure.optional(),
+    solarLcoe: figure.optional(),
+    windLcoe: figure.optional(),
+    windNightSharePct: figure.optional(),
+    curtailedGWh: figure.optional(),
+    curtailmentMiddaySharePct: figure.optional(),
+    weekly: z.array(z.object({
+      label: z.string().max(40).regex(/^[A-Za-z][A-Za-z -]{0,24}( \([0-9A-Za-z -]{1,20}\))?$/),
+      renewablePct: figure,
+      curtailmentPct: figure,
+    })).max(12).optional().catch(undefined),
+    backupHours: figure.optional(),
+    baselineBackupHours: figure.optional(),
+    baselineBackupMWh: figure.optional(),
+    lp: z.object({ variables: figure, constraints: figure, solveMs: figure, hours: figure, weeks: figure }).optional(),
   }).optional(),
 });
+
+// The chat endpoint needs no sign-in, so it is rate-limited per address: a configured API key
+// cannot be run up by one client. Past the limit EnerJeePT still answers, in demo mode.
+const CHAT_WINDOW_MS = 10 * 60 * 1000;
+const CHAT_LIMIT = 40;
+const chatHits = new Map<string, { start: number; count: number }>();
+function chatAllowed(key: string, now = Date.now()): boolean {
+  const hit = chatHits.get(key);
+  if (!hit || now - hit.start > CHAT_WINDOW_MS) {
+    chatHits.set(key, { start: now, count: 1 });
+    if (chatHits.size > 5000) {
+      chatHits.forEach((v, k) => { if (now - v.start > CHAT_WINDOW_MS) chatHits.delete(k); });
+    }
+    return true;
+  }
+  hit.count++;
+  return hit.count <= CHAT_LIMIT;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication middleware
@@ -57,9 +124,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes are now handled in testAuth.ts
 
   // Optimization route - run energy optimization
-  app.post('/api/optimize', isAuthenticated, async (req: any, res) => {
+  app.post('/api/optimize', async (req, res) => {
     try {
-      const userId = req.user.id;
       const config = optimizationConfigSchema.parse(req.body);
 
       // Build the year of inputs from real weather, solve the linear program and the
@@ -70,9 +136,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         allowed: allowedFrom(config.energyFocus),
       });
 
-      // Save results to database
+      // Runs are saved only for a signed-in user; anyone else gets the plan without a record.
+      const sessionUser = req.session?.user as { id: string } | undefined;
+      if (!sessionUser) {
+        return res.json({ id: null, ...optimization });
+      }
       const savedResult = await storage.saveOptimizationResult({
-        userId,
+        userId: sessionUser.id,
         region: config.region,
         forecastMethod: config.forecastMethod,
         energyFocus: config.energyFocus,
@@ -94,12 +164,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: savedResult.id,
         ...optimization,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error running optimization:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid request data", errors: error.errors });
-      } else if (error?.status === 400) {
-        res.status(400).json({ message: error.message });
+      } else if ((error as HttpError)?.status === 400) {
+        res.status(400).json({ message: (error as HttpError).message });
       } else {
         res.status(500).json({ message: "Failed to run optimization" });
       }
@@ -107,7 +177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Regions, their assumptions and the slider's implied carbon prices, for the sidebar.
-  app.get('/api/regions', isAuthenticated, (_req, res) => {
+  app.get('/api/regions', (_req, res) => {
     res.json({
       regions: REGIONS.map((r) => ({
         name: r.name, state: r.state, lat: r.lat, lon: r.lon, note: r.note,
@@ -119,7 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cost-emissions trade-off: the optimal plan at several slider positions.
-  app.post('/api/frontier', isAuthenticated, async (req, res) => {
+  app.post('/api/frontier', async (req, res) => {
     try {
       const { region, energyFocus } = frontierSchema.parse(req.body);
       const key = `${region}|${[...energyFocus].sort().join(",")}`;
@@ -130,20 +200,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (frontierCache.size > 24) frontierCache.delete(frontierCache.keys().next().value!);
       }
       res.json(frontier);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error computing frontier:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid request data", errors: error.errors });
       } else {
-        res.status(error?.status === 400 ? 400 : 500).json({ message: error?.message ?? "Failed to compute trade-off" });
+        const e = error as HttpError | undefined;
+        res.status(e?.status === 400 ? 400 : 500).json({ message: e?.message ?? "Failed to compute trade-off" });
       }
     }
   });
 
   // Get user's optimization history
-  app.get('/api/optimizations', isAuthenticated, async (req: any, res) => {
+  app.get('/api/optimizations', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user!.id; // set by isAuthenticated
       const limit = parseInt(req.query.limit as string) || 10;
       
       const results = await storage.getUserOptimizationResults(userId, limit);
@@ -155,7 +226,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get specific optimization result
-  app.get('/api/optimizations/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/optimizations/:id', isAuthenticated, async (req, res) => {
     try {
       const result = await storage.getOptimizationResult(req.params.id);
       
@@ -164,7 +235,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Verify the result belongs to the user
-      const userId = req.user.id;
+      const userId = req.user!.id; // set by isAuthenticated
       if (result.userId !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
@@ -176,21 +247,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Chat with AI Energy Mentor
-  app.post('/api/chat', isAuthenticated, async (req: any, res) => {
+  // EnerJeePT: answers about the plan on screen from its figures. { response, mode }: mode is "model"
+  // when a language model wrote it, "demo" when shared/mentor.ts did (no key, out of scope, over the
+  // rate limit, or the model failed). The page falls back to demo mode on any error as well.
+  app.post('/api/chat', async (req, res) => {
+    const parsed = chatMessageSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid request data", errors: parsed.error.errors });
+    }
+    const { message, context } = parsed.data;
     try {
-      const { message, context } = chatMessageSchema.parse(req.body);
-      
-      const response = await getEnergyMentorResponse(message, context);
-      
-      res.json({ response });
+      if (!chatAllowed(req.ip ?? "unknown")) {
+        return res.json(demoReply(message, context));
+      }
+      res.json(await getEnergyMentorResponse(message, context));
     } catch (error) {
       console.error("Error in chat:", error);
-      if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid request data", errors: error.errors });
-      } else {
-        res.status(500).json({ message: "Failed to get chat response" });
-      }
+      res.json(demoReply(message, context));
     }
   });
 
