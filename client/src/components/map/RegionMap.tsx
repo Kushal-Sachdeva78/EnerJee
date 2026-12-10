@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Map as MlMap, Marker } from "maplibre-gl";
-import { buildMapStyle, type CameraView } from "./map-style";
+import { buildMapStyle, withoutOcclusionTest, type CameraView } from "./map-style";
 import { cn } from "@/lib/utils";
 
 export interface MapMarker {
@@ -205,7 +205,7 @@ export const RegionMap = forwardRef<RegionMapHandle, Props>(function RegionMap(
       for (const m of markers) {
         if (markerRefs.current.has(m.id)) continue;
         const el = markerElement({ ...m, subtitle: m.subtitle ?? `${coord(m.lat, "N", "S")}, ${coord(m.lon, "E", "W")}` }, (id) => clickCb.current?.(id));
-        const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([m.lon, m.lat]).addTo(map);
+        const marker = withoutOcclusionTest(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([m.lon, m.lat])).addTo(map);
         markerRefs.current.set(m.id, { marker, el });
       }
       markerRefs.current.forEach(({ el }, id) => setActive(el, id === activeId));

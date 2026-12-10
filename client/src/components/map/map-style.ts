@@ -87,6 +87,18 @@ export async function prefetchView(view: CameraView, signal?: AbortSignal) {
 
 const NAME: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name"]];
 
+/**
+ * MapLibre tests whether the terrain hides each HTML marker by reading the depth buffer back from the GPU
+ * (gl.readPixels), for every marker up to ten times a second while the map moves or redraws. Each read
+ * stalls the GPU pipeline: with a dozen markers it took about half the main thread during camera moves
+ * and Smart City's daylight. Ours stand on open ground and are always drawn, so the test is skipped.
+ */
+export function withoutOcclusionTest<T extends object>(marker: T): T {
+  const m = marker as unknown as { _updateOpacity?: unknown };
+  if (typeof m._updateOpacity === "function") m._updateOpacity = () => {};
+  return marker;
+}
+
 export function buildMapStyle(opts: { labels?: boolean } = {}): StyleSpecification {
   const labels = opts.labels ?? true;
   return {
