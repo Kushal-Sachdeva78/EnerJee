@@ -2,7 +2,7 @@
 // (re-solved here so the side panels can draw its hours), or, with nothing saved, on the default plan
 // solved in the browser. Changing the region, the cost weight or what may be built re-solves it and
 // saves it again in the planner's format.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { REGIONS } from "@shared/model/regions";
 import type { Allowed } from "@shared/model/types";
 import type { PlanResult } from "@shared/model/planner";
@@ -139,7 +139,7 @@ export function useMentorPlan(): MentorPlan {
   // The region's inputs: capacity factors and the hours with sun, for the answers.
   useEffect(() => {
     let alive = true;
-    loadInputs(request.region).then((data) => alive && setInputs({ region: request.region, data })).catch(() => {});
+    loadInputs(request.region).then((data) => { if (alive) startTransition(() => setInputs({ region: request.region, data })); }).catch(() => {});
     return () => { alive = false; };
   }, [request.region]);
 
@@ -168,9 +168,13 @@ export function useMentorPlan(): MentorPlan {
           }
         }
       }
-      setSolved({ region: req.region, weight: req.weight, allowed, plan });
-      setOffline(false);
-      setSolving(false);
+      // A new plan re-renders every panel and chart: as a transition React splits that work into short
+      // slices, so the page keeps answering input while it renders.
+      startTransition(() => {
+        setSolved({ region: req.region, weight: req.weight, allowed, plan });
+        setOffline(false);
+        setSolving(false);
+      });
       rememberPlan(plan, { costWeight: req.weight, allowed });
     };
     run().catch(async () => {

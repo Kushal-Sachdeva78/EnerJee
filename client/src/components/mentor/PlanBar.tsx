@@ -67,7 +67,8 @@ export function PlanBar({ mentor }: { mentor: MentorPlan }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-[12.5px] text-muted-foreground">
+      {/* Two lines whatever the status says, so the conversation below does not move when solving ends */}
+      <div className="grid gap-y-1 text-[12.5px] text-muted-foreground">
         <p className="tabular" role="status" aria-live="polite">{status}</p>
         <p className="tabular">
           Cost weight {request.weight.toFixed(2)}, so CO₂ is priced at{" "}
