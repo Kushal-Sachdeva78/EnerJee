@@ -1,85 +1,85 @@
-import { useEffect } from "react";
-import { useLocation } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { Brain } from "lucide-react";
-import ChatAssistant from "@/components/ChatAssistant";
-import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
-import type { ChatRequest, ChatResponse } from "@shared/api-types";
+// EnerJeePT: ask about the plan on screen. The conversation sits in the middle over the region's map;
+// the plan's own graphs sit either side and answer back: a figure hovered in an answer lights the same
+// figure in a panel, and a figure clicked in a panel is asked about.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { REGIONS } from "@shared/model/regions";
+import type { MentorAction } from "@shared/mentor";
+import { MapBackdrop } from "@/components/map/MapBackdrop";
+import { REGION_VIEWS, type CameraView } from "@/components/map/map-style";
+import { ChatPanel, useConversation } from "@/components/mentor/Conversation";
+import { LeftPanels, RightPanels } from "@/components/mentor/SidePanels";
+import { HighlightProvider } from "@/components/mentor/highlight";
+import { serverHasModel } from "@/components/mentor/ask";
+import { useMentorPlan } from "@/components/mentor/use-mentor-plan";
 
-export default function AIMentorPage() {
-  const [, setLocation] = useLocation();
-  const { toast } = useToast();
-  const { isAuthenticated, isLoading } = useAuth();
+const base = import.meta.env.BASE_URL;
 
+function viewFor(name: string): CameraView {
+  const v = REGION_VIEWS[name];
+  if (v) return v;
+  const r = REGIONS.find((x) => x.name === name) ?? REGIONS[0];
+  return { center: [r.lon, r.lat], zoom: 9.8, pitch: 60, bearing: 0 };
+}
+
+export default function MentorPage() {
+  const mentor = useMentorPlan();
+  const convo = useConversation(mentor);
+  const [hasModel, setHasModel] = useState(false);
+  const [week, setWeek] = useState(1);
+  const firstRegion = useRef(mentor.request.region);
+  const question = useRef<string | null>(new URLSearchParams(window.location.search).get("q"));
+  const markers = useMemo(() => REGIONS.map((r) => ({ id: r.name, lon: r.lon, lat: r.lat, title: r.name })), []);
+
+  useEffect(() => { serverHasModel().then(setHasModel); }, []);
+
+  // A link can open the page with a question (?q=...): ask it once the plan is ready.
+  const ready = Boolean(mentor.ctx) && !mentor.solving;
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "Please log in to continue",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 500);
-    }
-  }, [isAuthenticated, isLoading, toast]);
+    if (!ready || !question.current) return;
+    convo.ask(question.current);
+    question.current = null;
+    const p = new URLSearchParams(window.location.search);
+    p.delete("q");
+    window.history.replaceState(null, "", `${window.location.pathname}?${p.toString()}`);
+  }, [ready, convo.ask]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleSendMessage = async (message: string): Promise<string> => {
-    try {
-      const chatRequest: ChatRequest = {
-        message,
-        context: undefined,
-      };
-      const res = await apiRequest("POST", "/api/chat", chatRequest);
-      const response = await res.json() as ChatResponse;
-      
-      return response.response;
-    } catch (error: any) {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "Please log in to continue",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/";
-        }, 500);
-        throw error;
-      }
-      
-      console.error("Error sending message:", error);
-      throw new Error("Failed to get response from EnerJeePT");
-    }
+  const onAction = (a: MentorAction) => {
+    if (a.type === "region") mentor.setRegion(a.region);
+    else if (a.type === "weight") mentor.setWeight(a.weight);
+    else mentor.setAllowed({ ...mentor.request.allowed, [a.tech]: !mentor.request.allowed[a.tech] });
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  const region = mentor.request.region;
+  const plan = mentor.solved?.plan ?? null;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Brain className="w-8 h-8 text-primary" />
-          <h1 className="text-4xl font-bold">EnerJeePT</h1>
-        </div>
-        <p className="text-muted-foreground">
-          Get expert guidance on renewable energy, optimization strategies, and sustainability insights
-        </p>
-      </div>
+    <HighlightProvider>
+      <main>
+        <MapBackdrop
+          view={viewFor(region)}
+          markers={markers}
+          activeId={region}
+          onMarkerClick={mentor.setRegion}
+          // Held still: large glass panels cover most of it, and a turning map would make every frame
+          // re-blur them all. It still flies to each new region.
+          orbit={false}
+          poster={firstRegion.current === "Kutch" ? `${base}hero/map-kutch.webp` : undefined}
+          dimTop={0.28}
+          dimScrolled={0.66}
+          dimAfterPx={600}
+        />
 
-      <div className="h-[calc(100vh-250px)] min-h-[500px]">
-        <ChatAssistant onSendMessage={handleSendMessage} />
-      </div>
-    </div>
+        <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-16 pt-24 sm:px-8 lg:px-10">
+          <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[300px_minmax(0,1fr)_300px]">
+            <ChatPanel mentor={mentor} convo={convo} hasModel={hasModel} onAction={onAction}
+              className="min-h-[70svh] lg:sticky lg:top-24 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-7.5rem)] lg:min-h-[600px] xl:col-start-2 xl:row-span-1" />
+            <RightPanels ctx={mentor.ctx} onAsk={convo.ask} solving={mentor.solving}
+              className="lg:col-start-2 lg:row-start-1 xl:col-start-3" />
+            <LeftPanels plan={plan} ctx={mentor.ctx} week={week} onWeek={setWeek} onAsk={convo.ask} solving={mentor.solving}
+              className="lg:col-start-2 lg:row-start-2 xl:col-start-1 xl:row-start-1" />
+          </div>
+        </div>
+      </main>
+    </HighlightProvider>
   );
 }

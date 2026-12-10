@@ -1,8 +1,9 @@
-// Shared labels, colours and number formats for the planner dashboard.
+// Shared labels, colours and number formats for the planner.
 
-// Stack order (bottom to top) and colours, stepped for the dark surface. The order was checked
-// with a colour-vision validator: every neighbouring pair stays distinguishable for common
-// colour-blindness types and every colour clears 3:1 contrast against the cards.
+// Stack order (bottom to top) and colours, stepped for the dark panels (#141619). Checked with the
+// colour-vision validator in this order: every neighbouring pair stays distinguishable for the
+// common colour-blindness types, and every hue clears 3:1 on the panel. Charts still carry a
+// legend, a tooltip and a table view, so colour is never the only cue.
 export const SOURCES = [
   { key: "hydro", label: "Hydro", color: "#338ced" },
   { key: "solar", label: "Solar", color: "#d28e05" },
@@ -12,26 +13,18 @@ export const SOURCES = [
   { key: "backup", label: "Diesel backup", color: "#eb6263" },
 ] as const;
 
-export type SourceKey = (typeof SOURCES)[number]["key"];
-
 export const PLAN_COLORS = {
-  optimized: "hsl(158 64% 48%)", // the app's primary green
-  baseline: "hsl(218 12% 58%)",  // neutral grey for the comparison plan
+  optimized: "#ffb224", // amber: the solver's answer
+  baseline: "#8b9197",  // grey: the rule of thumb
 };
 
-// Inks for axes, grid lines and reference marks on the dark cards.
 export const CHART = {
-  ink: "hsl(210 20% 96%)",
-  muted: "hsl(218 12% 66%)",
-  grid: "hsl(220 18% 18%)",
-  zero: "hsl(220 14% 34%)",
+  ink: "#f1f2f3",
+  muted: "#9aa0a6",
+  grid: "#2a2d31",
+  zero: "#474b50",
+  tooltip: { background: "#1a1c1f", border: "1px solid rgb(255 255 255 / 0.12)", borderRadius: 8, fontSize: 13, color: "#f1f2f3" },
 };
-
-export const TECHNOLOGIES = [
-  { value: "solar", label: "Solar PV", hint: "Rs 4.0 crore/MW, 25 years" },
-  { value: "wind", label: "Onshore wind", hint: "Rs 6.5 crore/MW, 25 years" },
-  { value: "storage", label: "Battery storage", hint: "Rs 1.0 crore/MWh + 0.6 crore/MW, 88% round trip" },
-] as const;
 
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 const one = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });

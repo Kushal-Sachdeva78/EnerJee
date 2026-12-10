@@ -5,18 +5,17 @@ import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
   // Whitespace-nowrap: Badges should never wrap.
-  "whitespace-nowrap inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2" +
-  " hover-elevate " ,
+  "whitespace-nowrap inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground shadow-2xs",
+          "border-transparent bg-primary-tint text-primary",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow-2xs",
+          "border-transparent bg-destructive text-destructive-foreground",
 
-        outline: " border border-(--badge-outline) shadow-2xs",
+        outline: "border-hairline-strong text-text-secondary",
       },
     },
     defaultVariants: {
