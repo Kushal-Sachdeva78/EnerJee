@@ -81,7 +81,8 @@ curtailed); hydro stays within plant size and the day's water budget; grid impor
 battery flows stay within its power rating and its charge within its energy rating, with an 88 % round trip, returning
 to its starting charge at the end of each week; the battery lasts between 1 and 8 hours at full power.
 
-**Objective.** Minimise `w · cost + (1 − w) · κ · emissions`. Cost is annualised capital at a 9 % cost of capital plus
+**Objective.** Minimise `w · cost + (1 − w) · κ · emissions`, where `w` is the slider's weight on cost, kept between
+0.02 and 1 so that cost always counts. Cost is annualised capital at a 9 % cost of capital plus
 fixed O&M, grid energy at a time-of-day tariff, hydro O&M and diesel backup at ₹30/kWh. Emissions count grid power
 (0.72 t CO₂/MWh), diesel and the life-cycle emissions of the renewables. κ converts tonnes into rupees at the grid price
 per tonne, so `(1 − w) / w · κ` is the carbon price the slider implies: about ₹6,000 a tonne at the middle.
