@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./testAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { runPlan, runFrontier } from "./model/planner";
 import { REGIONS } from "@shared/model/regions";
 import { impliedCarbonPrice } from "@shared/model/lp";
@@ -121,7 +121,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication middleware
   await setupAuth(app);
 
-  // Auth routes are now handled in testAuth.ts
 
   // Optimization route - run energy optimization
   app.post('/api/optimize', async (req, res) => {
