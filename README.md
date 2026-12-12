@@ -87,6 +87,35 @@ fixed O&M, grid energy at a time-of-day tariff, hydro O&M and diesel backup at �
 (0.72 t CO₂/MWh), diesel and the life-cycle emissions of the renewables. κ converts tonnes into rupees at the grid price
 per tonne (₹6,250), so `(1 − w) / w · κ` is the carbon price the slider implies: about ₹6,000 a tonne at the middle.
 
+**The same model as equations** (`shared/model/lp.ts`). For the 672 modelled hours, each weighted
+$\omega = 8760/672$, with $\lambda$ the cost weight $w$ above:
+
+```math
+\min\;\lambda\Big[a_S N_S + a_W N_W + a_E B_E + a_P B_P + \omega\sum_t\big(p_t g_t + v_H h_t + v_U u_t\big)\Big]
+\;+\;(1-\lambda)\,\kappa\,\omega\sum_t\big(\varepsilon_S s_t + \varepsilon_W w_t + \varepsilon_H h_t + \varepsilon_G g_t + \varepsilon_U u_t\big)
+```
+
+subject to, in every modelled hour $t$, with all variables non-negative:
+
+```math
+\begin{aligned}
+s_t + w_t + h_t + g_t + d_t - c_t + u_t &= D_t \\
+s_t \le f^{S}_t\,(S_0 + N_S), \qquad w_t &\le f^{W}_t\,(W_0 + N_W) \\
+h_t \le H_0, \qquad \textstyle\sum_{t\,\in\,\text{day } k} h_t &\le B_k \\
+g_t &\le G_{\max} \\
+c_t \le B_P, \qquad d_t \le B_P, \qquad e_t &\le B_E \\
+e_t &= e_{t-1} + \eta_c\,c_t - d_t/\eta_d \qquad \text{(cyclic within each week)} \\
+B_P \;\le\; B_E &\le 8\,B_P
+\end{aligned}
+```
+
+and new capacity $N_S$, $N_W$, $B_E$ within the region's build limits. $D_t$ is demand; $f^S_t$ and $f^W_t$ are the
+hour's solar and wind output per MW from the weather; $S_0$, $W_0$, $H_0$ are existing capacity; $B_k$ is the day's
+hydro water budget; $G_{\max}$ is the import limit; $p_t$ is the time-of-day grid price; $a$ is annualised capital plus
+fixed O&M; $v_H$ and $v_U$ are hydro O&M and diesel backup costs; $\varepsilon$ are life-cycle emission factors; and
+$\eta_c\,\eta_d = 0.88$ is the battery's round trip. The live [Methods page](https://kushal-sachdeva78.github.io/EnerJee/methods)
+walks through the same model with interactive figures.
+
 ## Results at the middle of the slider
 
 All technologies allowed, cost weight 0.5, 2025 data. Rule-of-thumb figures in brackets.
@@ -149,7 +178,9 @@ npm run check    # TypeScript
 npm run lint     # ESLint
 ```
 
-200 tests in three files:
+200 tests in three files. Fourteen of them need the raw demand series, which the repository does not
+include (see `data/demand/`), so CI runs the other 186; all 200 run where the series has been fetched.
+
 
 - `server/model/model.test.ts`: every region has a full, sane year of inputs; every solved plan satisfies every
   constraint in every hour (demand within 0.1 %, storage between empty and full, imports within the limit); no feasible
@@ -183,8 +214,10 @@ Copy `.env.example` to `.env`. Everything is optional in development.
 | --- | --- |
 | `DATABASE_URL` | Postgres for saved runs. Unset: embedded PGlite in `.data/`. Neon URLs use the serverless driver. |
 | `SESSION_SECRET` | Signs session cookies. Required in production. |
+| `ENERJEE_USERNAME`, `ENERJEE_PASSWORD` | Optional sign-in that keeps a history of runs on a server deployment. Unset: off. |
 | `PORT`, `HOST` | Where the server listens (default `5000`, `0.0.0.0`). |
-| `AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`, `OPENAI_MODEL` | EnerJeePT's optional OpenAI-compatible endpoint. |
+| `PGLITE_DATA_DIR` | Where the embedded database lives when `DATABASE_URL` is unset (default `.data/pglite`). |
+| `AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`, `OPENAI_MODEL` | EnerJeePT's optional OpenAI-compatible endpoint. `OPENAI_API_KEY` and `OPENAI_BASE_URL` are read as fallbacks. |
 
 ## Project layout
 
@@ -231,4 +264,6 @@ linear program above and a fair comparison. See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+The code is MIT, see [LICENSE](LICENSE). The map stills in `client/public/hero/` and the screenshots in
+`docs/screenshots/` contain Sentinel-2 cloudless imagery by EOX IT Services GmbH, which is licensed CC BY-NC-SA 4.0,
+not MIT.
