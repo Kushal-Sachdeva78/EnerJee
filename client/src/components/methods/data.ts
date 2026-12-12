@@ -79,7 +79,7 @@ export interface TestGroup {
 }
 
 export interface TestsData {
-  runner: string; command: string; ranAt: string;
+  runner: string; command: string;
   total: number; passed: number; failed: number; skipped: number;
   files: { path: string; tests: number; passed: number }[];
   groups: TestGroup[];
