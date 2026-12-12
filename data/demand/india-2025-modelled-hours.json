@@ -1,7 +1,7 @@
 {
  "year": 2025,
  "source": "CSEP Electricity & Carbon Tracker: all-India demand met, 5-minute values from MERIT India (Ministry of Power; NLDC/RLDC SCADA, Grid Controller of India), averaged to hourly means in Indian Standard Time",
- "citation": "Centre for Social and Economic Progress (CSEP). CSEP Electricity & Carbon Tracker: all-India 5-minute demand met, 1 January to 31 December 2025. https://carbontracker.in/. Underlying data: MERIT India, Ministry of Power, Government of India (NLDC/RLDC SCADA, Grid Controller of India Ltd). Retrieved 10 December 2026.",
+ "citation": "Centre for Social and Economic Progress (CSEP). CSEP Electricity & Carbon Tracker: all-India 5-minute demand met, 1 January to 31 December 2025. https://carbontracker.in/. Underlying data: MERIT India, Ministry of Power, Government of India (NLDC/RLDC SCADA, Grid Controller of India Ltd).",
  "timezone": "IST (UTC+05:30); each value is the mean of the hour that begins at its label",
  "peakMW": 241311.8,
  "peakAtIST": "2025-06-12T15:00",
