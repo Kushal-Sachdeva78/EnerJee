@@ -23,7 +23,7 @@ local wind at a good turbine site is usually stronger than these values.
   (`trend` in `client/public/data/site/regions.json`), with the same PV and wind models as the planner.
   The site publishes only those annual figures.
 
-All 65 region-years downloaded on 10 December 2026 are complete: 8,760 hours (8,784 in 2024) and no
+All 65 region-years are complete: 8,760 hours (8,784 in 2024) and no
 missing values. The 2023 files that earlier versions used were downloaded again into the cache with the
 extra wind-direction column; their other four columns are identical to the old files.
 

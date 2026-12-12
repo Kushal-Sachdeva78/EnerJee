@@ -131,7 +131,7 @@ export const NATIONAL_DEMAND = {
   citation:
     "Centre for Social and Economic Progress (CSEP). CSEP Electricity & Carbon Tracker: all-India 5-minute demand met, " +
     "1 January to 31 December 2025. https://carbontracker.in/. Underlying data: MERIT India, Ministry of Power, " +
-    "Government of India (NLDC/RLDC SCADA, Grid Controller of India Ltd). Retrieved 10 December 2026.",
+    "Government of India (NLDC/RLDC SCADA, Grid Controller of India Ltd).",
   fillMethod:
     "Hours with no valid tracker reading take the value of the same hour one week earlier (one week later in the " +
     "first week of the year), so a long gap repeats the last measured week. No modelled hour needed filling.",

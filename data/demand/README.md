@@ -27,7 +27,6 @@ Citation:
 > Centre for Social and Economic Progress (CSEP). *CSEP Electricity & Carbon Tracker*: all-India 5-minute
 > demand met, 1 January to 31 December 2025. https://carbontracker.in/. Underlying data: MERIT India,
 > Ministry of Power, Government of India (NLDC/RLDC SCADA, Grid Controller of India Ltd).
-> Retrieved 10 December 2026.
 
 Validation reference: Grid-India daily Power Supply Position reports (all-India Energy Met and maximum
 demand met), as compiled by R. Andrew, *Indian Energy and Emissions Data*,
@@ -153,5 +152,5 @@ npx tsx scripts/build-site-data.ts         # rebuild regions.json, demand.json a
 
 The API behind the tracker's web page is unauthenticated but undocumented and could change; the script
 checks the structure of every response and stops if it changes. It sends one request per month of data,
-one at a time, two seconds apart, and retries with back-off. A rebuild from the raw files on
-10 December 2026 reproduced the hourly CSV byte for byte.
+one at a time, two seconds apart, and retries with back-off. A rebuild from the raw files
+reproduces the hourly CSV byte for byte.
