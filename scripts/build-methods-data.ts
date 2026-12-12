@@ -124,7 +124,6 @@ function recordTests(dir: string, from?: string) {
   const out = {
     runner: "Vitest",
     command: "npx vitest run",
-    ranAt: new Date(run.startTime).toISOString(),
     total: run.numTotalTests,
     passed: run.numPassedTests,
     failed: run.numFailedTests,
