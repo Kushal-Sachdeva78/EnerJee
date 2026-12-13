@@ -127,6 +127,17 @@ export function useMentorPlan(): MentorPlan {
   const firstSolve = useRef(true);
   const key = `${request.region}|${request.weight}|${allowedKey(request.allowed)}`;
 
+  // The site ships every region's default plan (cost weight 0.5, everything allowed) already solved. When the
+  // page opens on that plan with nothing saved, its figures show at once and the solver fills in the hours.
+  useEffect(() => {
+    if (fallback) return;
+    const all = start.allowed.solar && start.allowed.wind && start.allowed.storage;
+    if (!all || start.weight !== DEFAULT_WEIGHT) return;
+    let alive = true;
+    siteContext(start.region).then((c) => { if (alive && c) setFallback((f) => f ?? c); }).catch(() => {});
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Keep the address bar in step, so a link reopens the same plan.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -191,10 +202,10 @@ export function useMentorPlan(): MentorPlan {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ctx = useMemo(() => {
-    if (!solved) return fallback;
+    if (!solved) return fallback?.region === request.region ? fallback : undefined;
     const data = inputs?.region === solved.region ? inputs.data : undefined;
     return buildMentorContext(solved.plan, { costWeight: solved.weight, allowed: solved.allowed, inputs: data });
-  }, [solved, inputs, fallback]);
+  }, [solved, inputs, fallback, request.region]);
 
   return {
     request,
