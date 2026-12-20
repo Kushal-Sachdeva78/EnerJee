@@ -172,10 +172,8 @@ export function Limits({ weeks }: { weeks: number }) {
 }
 
 /** The hackathon version against this one, row by row. */
-export function SinceHackathon({ year, regions, tests }: { year: number | undefined; regions: number; tests: number | null }) {
+export function SinceHackathon({ regions, tests }: { regions: number; tests: number | null }) {
   const rows: [string, string, string][] = [
-    ["Weather", "Sine curves with seeded random noise", `NASA POWER hourly measurements${year ? ` for ${year}` : ""}`],
-    ["Demand", "A fixed daily step pattern with random noise", "The all-India hourly profile, scaled to each region"],
     ["Planning", "Each hour, sources used in the order of a weighted score, with shifts set by hand; nothing new was built", "One linear program that chooses what to build and how to run every hour, solved to optimality by HiGHS"],
     ["Comparison", "A baseline that used 70% of the renewables and bought extra grid power", "A rule of thumb that meets the same yearly target by cost per MWh"],
     ["Where it runs", "On the server", "In your browser, in a Web Worker"],

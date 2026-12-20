@@ -362,7 +362,7 @@ export default function MethodsPage() {
                 </p>
               </SectionHead>
             }
-            figure={<SinceHackathon year={year} regions={REGIONS.length} tests={tests ? tests.total : null} />}
+            figure={<SinceHackathon regions={REGIONS.length} tests={tests ? tests.total : null} />}
           />
         </Section>
       </div>
