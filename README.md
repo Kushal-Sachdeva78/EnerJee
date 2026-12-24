@@ -238,10 +238,7 @@ ESLint.
 ## History
 
 EnerJee won first place at the ShriTeq Hackathon in November 2025
-([final presentation](https://www.youtube.com/live/LGFVDkK_wTc?t=8063)). That version is tagged
-[`v1-hackathon`](https://github.com/Kushal-Sachdeva78/EnerJee/tree/v1-hackathon). It used seeded profiles and a greedy
-optimiser, and its baseline was handicapped. The current version replaces them with measured weather and demand, the
-linear program above and a fair comparison. See [CHANGELOG.md](CHANGELOG.md).
+([final presentation](https://www.youtube.com/live/LGFVDkK_wTc?t=8063)).
 
 ## Data and credits
 

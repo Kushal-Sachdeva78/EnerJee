@@ -21,7 +21,7 @@ import { LpEquations, LpText } from "@/components/methods/LinearProgram";
 import { CarbonDial } from "@/components/methods/CarbonDial";
 import { RuleResult, RuleSteps } from "@/components/methods/RuleOfThumb";
 import { TestList } from "@/components/methods/Tests";
-import { Assumptions, Limits, SinceHackathon, Sources } from "@/components/methods/Reference";
+import { Assumptions, Limits, Sources } from "@/components/methods/Reference";
 
 const CONTAINER = "mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10";
 const NO_MARKERS: MapMarker[] = [];
@@ -91,7 +91,7 @@ export default function MethodsPage() {
   const regionFor = (k: keyof typeof defaults) => pick[k] ?? defaults[k];
   const choose = (k: keyof typeof defaults) => (r: string) => setPick((p) => ({ ...p, [k]: r }));
 
-  const ids = ["top", "flow", "sun", "wind", "demand", "water", "weeks", "program", "rule", "tests", "sources", "assumptions", "limits", "history"];
+  const ids = ["top", "flow", "sun", "wind", "demand", "water", "weeks", "program", "rule", "tests", "sources", "assumptions", "limits"];
   const active = useActiveSection(ids);
   const focus: Record<string, string | undefined> = { sun: regionFor("pv"), wind: regionFor("wind"), weeks: regionFor("weeks"), rule: regionFor("rule") };
   const focused = focus[active];
@@ -340,7 +340,7 @@ export default function MethodsPage() {
           <div className="mt-10"><Assumptions /></div>
         </Section>
 
-        <Section id="limits">
+        <Section id="limits" className="pb-28 lg:pb-36">
           <Split
             text={
               <SectionHead id="limits" title="What the model leaves out">
@@ -348,21 +348,6 @@ export default function MethodsPage() {
               </SectionHead>
             }
             figure={<Limits weeks={weeks} />}
-          />
-        </Section>
-
-        <Section id="history" className="pb-28 lg:pb-36">
-          <Split
-            text={
-              <SectionHead id="history" title="Since the hackathon">
-                <p>
-                  EnerJee won first place at the ShriTeq Hackathon in November 2025. That version, tagged{" "}
-                  <a className="text-foreground underline decoration-hairline-strong underline-offset-4 hover:decoration-foreground" href="https://github.com/Kushal-Sachdeva78/EnerJee/tree/v1-hackathon" target="_blank" rel="noreferrer">v1-hackathon</a>,
-                  showed savings against a handicapped baseline. Against a fair one they were small, so the model was rebuilt.
-                </p>
-              </SectionHead>
-            }
-            figure={<SinceHackathon regions={REGIONS.length} tests={tests ? tests.total : null} />}
           />
         </Section>
       </div>

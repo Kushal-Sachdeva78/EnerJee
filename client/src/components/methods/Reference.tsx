@@ -171,37 +171,4 @@ export function Limits({ weeks }: { weeks: number }) {
   );
 }
 
-/** The hackathon version against this one, row by row. */
-export function SinceHackathon({ regions, tests }: { regions: number; tests: number | null }) {
-  const rows: [string, string, string][] = [
-    ["Planning", "Each hour, sources used in the order of a weighted score, with shifts set by hand; nothing new was built", "One linear program that chooses what to build and how to run every hour, solved to optimality by HiGHS"],
-    ["Comparison", "A baseline that used 70% of the renewables and bought extra grid power", "A rule of thumb that meets the same yearly target by cost per MWh"],
-    ["Where it runs", "On the server", "In your browser, in a Web Worker"],
-    ["Regions", "6", String(regions)],
-    ["Tests", "None", tests === null ? "…" : `${tests} automated tests`],
-  ];
-  return (
-    <div className="glass-strong overflow-x-auto p-5 sm:p-6">
-      <table className="w-full min-w-[560px] text-[14px]">
-        <thead>
-          <tr className="text-[12px] text-muted-foreground">
-            <th scope="col" className="w-36 pb-2 text-left font-normal"><span className="sr-only">Part</span></th>
-            <th scope="col" className="pb-2 text-left font-normal">v1-hackathon, November 2025</th>
-            <th scope="col" className="pb-2 text-left font-normal">Now</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([k, then, now]) => (
-            <tr key={k} className="border-t border-hairline align-top">
-              <th scope="row" className="py-2.5 pr-4 text-left font-normal text-text-secondary">{k}</th>
-              <td className="py-2.5 pr-6 leading-6 text-text-secondary">{then}</td>
-              <td className="py-2.5 leading-6 text-foreground">{now}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export type { Trend };
